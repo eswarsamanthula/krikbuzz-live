@@ -40,3 +40,5 @@ Local AI stage. Real 20-call test passed after prompt refinement and a narrow sp
 
 
 Verified origin/main a61e994c85c31ea5cd2a5c420c955f2081baed8d and successful CI. Local release review added mobile chase metrics, innings tables, result totals, targeted axe checks and real browser inference checks. See TEST_REPORT.md and PERFORMANCE_REPORT.md.
+
+Verified origin/main 98bb56fb6c9872858a93ea1f561f8ccfcf150f4e. Screenshot review found singular over totals needed a grammar fix.

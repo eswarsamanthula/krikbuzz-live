@@ -389,7 +389,9 @@ function App() {
                   {mark(b)}
                 </span>
               ))}
-              <b>{i.overs.at(-1) ?? 0} runs</b>
+              <b>
+                {i.overs.at(-1) ?? 0} {i.overs.at(-1) === 1 ? "run" : "runs"}
+              </b>
             </div>
             <nav aria-label="Match centre">
               {tabs.map((t, k) => (
