@@ -1,0 +1,21 @@
+# HTTP and raw WebSocket
+Send JSON. Protected calls need Authorization Bearer with a signed login token. Use demo for :id.
+
+|Method and path|Input|Result|
+|---|---|---|
+|GET /api/health|none|{"status":"ok"}|
+|POST /api/auth/signup|email, password, name|token and user|
+|POST /api/auth/login|email, password|token and user|
+|GET /api/matches|none|matches with state and sequence|
+|GET /api/matches/:id/balls?since=<seq>|exclusive cursor, optional tail|balls ascending|
+|GET /ws?matchId=<id>&since=<seq>|raw upgrade|JSON type ball, integer seq plus scoring fields. Separate chat and commentary frames|
+|POST /api/matches/:id/predictions|innings, over, bucket, optional cycle|receipt. 0-5, 6-10 or 11+|
+|GET /api/matches/:id/predictions|fan token|picks|
+|GET /api/matches/:id/leaderboard|none|leaderboard|
+|POST /api/matches/:id/chat|text|accepted message|
+|GET /api/matches/:id/chat|none|latest 50 messages|
+|POST /api/matches/:id/ask|question|answer, innings, seq|
+|POST /api/matches/:id/simulate|admin bearer|make next tick due|
+|GET /api/status|none|last commit observation, max interval, errors and stall flag|
+
+400 invalid input, 401 missing login, 403 not admin, 404 unknown match, 409 duplicate or locked, 422 blocked content, 429 rate limited, 503 provider unavailable.

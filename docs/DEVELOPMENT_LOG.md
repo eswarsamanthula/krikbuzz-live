@@ -27,3 +27,5 @@ Verified origin/main 84d376b6876f9c77efb9342eacc4c7b4b3f7d4fa — fix: register 
 Stage 14 preparation • Compose configuration checked only. Deployment requires host, TLS, backup storage and approved AI capacity.
 Verified origin/main dbd1006b63b72a1edbc2c5288a754fb53cffeb40 — build: prepare persistent Docker deployment and recovery runbook.
 Browser QA • recovered online without reload, added retry after initial network errors and native modal semantics. All 9 Playwright checks passed on Chromium, Firefox and WebKit.
+Verified origin/main 362c374e5e203809b6052fe84534178b308c4024 — fix: restore socket on network recovery and contain account dialog focus.
+Documentation • 62 practice answers and walkthrough, README, operational risks, feature status, AI disclosure, release gates. No public deployment or submission.

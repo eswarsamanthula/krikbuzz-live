@@ -1,2 +1,41 @@
-# Architecture
-Fastify serves a Vite build. PostgreSQL migrations run in filename order under one transaction lock. A failed migration rolls back the batch. The health endpoint checks HTTP liveness.
+# Krikbuzz Live architecture
+One Fastify process serves React, REST, a raw ws hub and supervised asynchronous work. One PostgreSQL database holds the authoritative state.
+
+```mermaid
+flowchart LR
+ Browser -->|HTTPS| Fastify
+ Fastify --> DB[(PostgreSQL)]
+ Clock --> Reducer --> DB
+ DB --> Reader -->|WSS| Browser
+ DB --> Worker --> Groq
+ Groq --> Worker --> DB
+ Fastify -->|moderation and intent| Groq
+```
+
+## Delivery and replay
+```mermaid
+sequenceDiagram
+ participant C as Browser
+ participant H as Socket reader
+ participant P as PostgreSQL
+ C->>H: since=100
+ H->>P: ordered rows after 100
+ P-->>H: 101 through 105
+ Note over P: tick commits 106 during replay
+ H-->>C: 101 through 105
+ H->>P: ordered rows after 105
+ P-->>H: 106
+ H-->>C: 106
+```
+
+The server serializes polls every 120 ms and shares one 64-row page per distinct cursor per poll. Each socket advances its own queued offset. Clients discard duplicates and reconnect with exponential jitter from the last contiguous delivery on gaps. A heartbeat detects dead peers. Bounded send queues can drop a slow connection. No notification race exists because every read uses committed rows. The client displays the latest 40 balls, reconciles totals from snapshots and never treats a chat or AI patch as a ball.
+
+## Writes
+A 100 ms timer checks the due slot. A locked match row serializes concurrent writers. The engine applies one draw, records an immutable scoring event and updates the score projection and next due time in the same transaction. A later line can enrich the event JSON. Delivery numbers never reset. Each new match cycle gets fresh totals.
+
+Predictions take the same lock and verify the next unopened over. The fan, cycle, innings and over key prevents duplicate picks. A completed over settles open picks only. End of innings voids remaining incomplete targets. Standings aggregate points on demand and the browser refreshes after balls.
+
+## AI, roles and trade-offs
+Scrypt and expiring bearer tokens guard fan actions. Server-side role lookup protects simulation. Only accepted chat persists. The provider selects a typed statistic or a constrained commentary line. The server controls names and numbers. A lease enables retries after failure, so billing may include repeated attempts. Validation and constrained language limit creative variation.
+
+The data model and indexes are in [DATABASE.md](docs/DATABASE.md). Polling trades predictable extra reads for simple recovery. The current chat and AI broadcasts are process-local. To scale, add gateways with Redis wakeups, preserve SQL replay, cache common tails and budget at least 50 MB of egress per 100,000 fans at 500 bytes per frame. The first actual limit depends on networking and memory. No scale-out claim is made.
