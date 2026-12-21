@@ -1,0 +1,47 @@
+import type { FastifyInstance } from "fastify";
+import { z } from "zod";
+import { fail, user } from "./auth";
+import { type DB, tx } from "./db";
+import type { Generate } from "./llm";
+export function chat(
+  api: FastifyInstance,
+  db: DB,
+  model: Generate,
+  broadcast: (e: unknown) => void,
+) {
+  const path = "/api/matches/:id/chat";
+  api.get(path, async () => ({
+    messages: (
+      await db.query(
+        "SELECT m.id,f.name,m.body AS text FROM chat m JOIN fans f ON f.id=m.fan ORDER BY m.id DESC LIMIT 50",
+      )
+    ).rows.reverse(),
+  }));
+  api.post(path, async (req) => {
+    const fan = await user(req, db);
+    await tx(db, async (c) => {
+      await c.query("SELECT id FROM fans WHERE id=$1 FOR UPDATE", [fan.id]);
+      await c.query(
+        "DELETE FROM attempts WHERE fan=$1 AND at<=clock_timestamp()-interval '10 seconds'",
+        [fan.id],
+      );
+      if ((await c.query("SELECT * FROM attempts WHERE fan=$1", [fan.id])).rows.length >= 5)
+        fail(429, "Wait ten seconds");
+      await c.query("INSERT INTO attempts(fan) VALUES ($1)", [fan.id]);
+    });
+    const { text } = z.object({ text: z.string().trim().min(1).max(360) }).parse(req.body);
+    const verdict = await model(
+      "moderation",
+      "Block threats, personal abuse, slurs and obfuscated attacks in English, Hinglish, Hindi, Telugu and Tamil. Allow cricket criticism and banter.",
+      { text: text.normalize("NFKC").replace(/[\u200b-\u200d]/g, "") },
+      ["allow", "block"],
+    ).catch(() => fail(503, "Retry later"));
+    if (verdict !== "allow") fail(422, "Message rejected");
+    const {
+      rows: [{ id }],
+    } = await db.query("INSERT INTO chat(fan,body) VALUES($1,$2) RETURNING id", [fan.id, text]);
+    const event = { type: "chat", id, name: fan.name, text };
+    broadcast(event);
+    return event;
+  });
+}

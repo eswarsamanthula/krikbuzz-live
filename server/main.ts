@@ -1,9 +1,11 @@
 import pg from "pg";
 import { app } from "./app";
 import { auth } from "./auth";
+import { chat } from "./chat";
 import { config, migrate } from "./db";
 import { feed, simulator } from "./feed";
 import { hub } from "./hub";
+import { provider } from "./llm";
 import { predictions } from "./picks";
 
 const env = config.parse(process.env);
@@ -13,7 +15,9 @@ const api = app();
 feed(api, db);
 predictions(api, db);
 auth(api, db, env.JWT_SECRET);
-hub(api, db, env.ORIGIN);
+const broadcast = hub(api, db, env.ORIGIN);
+const model = provider(db);
+chat(api, db, model, broadcast);
 const clock = simulator(db);
 api.get("/api/status", clock.metrics);
 api.addHook("onClose", async () => {

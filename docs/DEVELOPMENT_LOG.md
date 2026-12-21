@@ -12,3 +12,5 @@ Verified origin/main e7fec91d96c6a16122b7d4c25e4435e2de7a9d7e — feat: authenti
 Stage 5 • hub, client, integration test for 101–106 and 50 raw clients. Continuous 120 ms reads share batches by cursor. Sustained results follow separately.
 Verified origin/main 221c093518a09cb422f784cf7684e66ce960ca5e — feat: deliver ordered PostgreSQL replay and reconnect raw sockets.
 Stage 6 • picks table, routes, settlement and nine bucket cases. One demo match. Overs open until the first delivery, including a wide. Partial overs void.
+Verified origin/main 41fd67d4e9d90254823d50b40743a49ce1ff815f — feat: lock predictions transactionally and compute standings from settled picks.
+Stage 7 • chat, Groq adapter, daily request limit, raw load harness. Mock allow/block/timeout verified, live moderation pending credentials.
