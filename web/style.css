@@ -1,0 +1,66 @@
+@import "tailwindcss";
+.page{--ink:#102f29;--paper:#f8f7f1;--line:#cbd4cc;--muted:#47645b;--tint:#e5eee4;min-height:100vh;background:var(--paper);color:var(--ink);font:16px/1.5 Arial,sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.page.dark{--ink:#f5f4e8;--paper:#10221e;--line:#36574f;--muted:#b1c9c1;--tint:#193c33;color-scheme:dark}
+.wrap{width:min(1100px,94%);margin:auto}
+header{background:#102f29;color:#fff}
+header .wrap{height:70px}
+strong{font:bold italic 30px Georgia;display:flex;align-items:center;gap:7px;letter-spacing:-1px}
+strong svg{color:#dbff69}
+button{display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;font-weight:600;min-height:44px;padding:6px 12px;border-radius:5px;font-size:14px}
+button:hover{box-shadow:inset 0 0 0 1px currentColor}
+button:disabled{cursor:default;opacity:.65}
+:focus-visible{outline:3px solid #de7800;outline-offset:2px}
+.action,.selected{background:#dbff69;color:#102f29}
+small{font:700 12px/1.5 'Courier New',monospace;letter-spacing:1px}
+.meta,.strip,.crease>div{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.meta{margin:10px 0}
+.meta button{color:var(--muted)}
+.score{display:grid;grid-template-columns:1.35fr 1fr;align-items:center;background:#104c40;color:white;padding:32px 5%;border-radius:12px 12px 0 0;gap:22px;border-top:4px solid #d6ef68}
+.score small{color:#dfff84}
+h1{font:bold 32px/1.3 Georgia;margin-top:6px}
+h1 span{font:normal 18px Arial;color:#d1e4db}
+.digits{font:bold clamp(60px,8vw,96px)/1.1 Arial;letter-spacing:-4px;margin:6px 0 12px}
+.digits em{font-style:normal;color:#dfff84}
+.digits b{font-size:26px;letter-spacing:0}
+.crease>div{border-top:1px solid #518477;padding:10px 0}
+.crease small{display:block;margin-bottom:12px;font-size:14px}
+.strip{background:var(--tint);padding:14px 5%;justify-content:flex-start;flex-wrap:wrap;border-radius:0 0 12px 12px}
+.strip b{margin-left:auto}
+.strip span,.entry span{display:grid;place-items:center;min-width:34px;height:34px;border-radius:50%;background:var(--paper);font-weight:bold;border:1px solid var(--line)}
+span.hit{background:#dbff69;color:#102f29;border-color:transparent}
+span.out{background:#af293c;color:#fff}
+nav{display:flex;margin:22px 0;border-bottom:1px solid var(--line);gap:8px;flex-wrap:wrap}
+nav button{border-radius:0;border-bottom:3px solid transparent}
+nav button[aria-pressed=true]{border-bottom-color:var(--ink);background:var(--tint)}
+.columns{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(310px,1fr);gap:5%;padding-bottom:60px}
+h2{font:bold 28px/1.25 Georgia;margin:6px 0 14px}
+h3{font:bold 22px Georgia;margin:22px 0}
+.entry{display:grid;grid-template-columns:42px 34px 1fr;gap:14px;padding:17px 0;border-top:1px solid var(--line)}
+p{color:var(--muted);margin:10px 0}
+.entry p{margin:3px 0 0}
+aside section,.ticket{padding:22px;border-top:2px solid var(--ink);margin-bottom:26px}
+.ticket{background:var(--tint);border-bottom:2px dashed var(--muted)}
+.ticket button{flex:1;border:1px solid var(--muted)}
+table{width:100%;text-align:right;margin:14px 0}
+th,td{padding:9px 4px;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+.overlay{position:fixed;inset:0;background:#0009;display:grid;place-items:center;z-index:3}
+.overlay form{background:var(--paper);padding:22px;width:min(94%,410px);border-radius:12px;max-height:95vh;overflow:auto}
+input{width:100%;border:1px solid var(--muted);border-radius:6px;padding:12px;margin:6px 0 14px}
+[role=alert]{border-left:4px solid #d44;padding-left:12px}
+@media(max-width:760px){
+header .wrap{height:58px}strong{font-size:24px}
+button{padding:6px 8px}
+.score,.columns{grid-template-columns:100%;gap:14px}
+.score{padding:14px}
+h1{font-size:23px}h1 span{font-size:14px}
+.crease>div{padding:4px 0;font-size:14px}
+.crease small{margin:0 0 5px}
+.meta{margin:0}.meta small{font-size:10px}
+nav{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin:10px 0}nav button{font-size:13px;padding:3px}
+.strip{padding:8px;gap:4px;font-size:13px}
+.strip span{min-width:26px;height:26px}
+.entry{gap:8px;padding:13px 0}
+.ticket{padding:15px}
+h2{font-size:24px}
+}

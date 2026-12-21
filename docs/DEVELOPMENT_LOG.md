@@ -16,3 +16,5 @@ Verified origin/main 41fd67d4e9d90254823d50b40743a49ce1ff815f — feat: lock pre
 Stage 7 • chat, Groq adapter, daily request limit, raw load harness. Mock allow/block/timeout verified, live moderation pending credentials.
 Verified origin/main b98736f8afaa5f1fad4426172614e231e65b6358 — feat: moderate chat before persistence and enforce rolling fan limits.
 Stage 8 • AI intent router, durable per-ball lease, constrained line selection and retry tests. Live provider, billing, sustained quota and semantic quality unverified.
+Verified origin/main cb3db700091569de8f94fc0f1bd1ab5001f7b384 — feat: ground Ask in typed score statistics and queue constrained commentary.
+Stage 9 • React match centre and themes. Playwright Chromium passed six widths in two themes and disposable signup. Corrected singular run label after visual review.

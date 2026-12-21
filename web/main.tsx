@@ -1,4 +1,550 @@
+import { Activity, ArrowRight, Moon, Radio, Sun } from "lucide-react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { type Ball, notation, rate, ready, type State, teams } from "../shared/engine";
+import { connect } from "./connect";
+import "./style.css";
 
+const base = "/api/matches/demo/";
+const tabs = ["Commentary", "Scorecard", "Predict", "Standings", "Chat", "Ask"];
+type Session = { token: string; user: { role: string; name: string } };
+type Talk = { name: string; text: string; id: string };
+type PickRow = {
+  cycle: number;
+  innings: number;
+  ordinal: number;
+  bucket: string;
+  status: string;
+  points: number;
+};
+async function request(path: string, token = "", payload?: unknown) {
+  const r = await fetch(path.startsWith("/") ? path : base + path, {
+    method: payload ? "POST" : "GET",
+    headers: {
+      ...(payload ? { "Content-Type": "application/json" } : {}),
+      ...(token ? { Authorization: "Bearer " + token } : {}),
+    },
+    body: payload ? JSON.stringify(payload) : undefined,
+  });
+  const data = await r.json();
+  if (!r.ok)
+    throw Error(
+      r.status === 503 ? "AI unavailable. Please retry later." : (data.error ?? "Request failed"),
+    );
+  return data;
+}
+const mark = (b: Ball) =>
+  b.wicket
+    ? "W"
+    : b.extra
+      ? { wide: "Wd", noBall: "Nb", bye: "B", legBye: "Lb" }[b.extra]
+      : b.runs || "•";
+function App() {
+  const [session, setSession] = useState<Session>(),
+    [state, setState] = useState<State>(),
+    [balls, setBalls] = useState<Ball[]>([]),
+    [tab, select] = useState(0),
+    [status, setStatus] = useState("Connecting"),
+    [dark, toggle] = useState(false),
+    [dialog, login] = useState(false),
+    [signup, join] = useState(false),
+    [error, warn] = useState(""),
+    [pending, wait] = useState(false),
+    [answer, reply] = useState(""),
+    [talk, chat] = useState<Talk[]>([]),
+    [ranks, rank] = useState<{ id: string; name: string; points: number }[]>([]),
+    [picks, save] = useState<PickRow[]>([]),
+    [version, refresh] = useState(0);
+  const token = session?.token ?? "";
+  const cursor = useRef(0);
+  useEffect(() => {
+    let dead = false,
+      close = () => {},
+      requestId = 0;
+    async function sync() {
+      const id = ++requestId;
+      const [
+        {
+          matches: [m],
+        },
+        tail,
+      ] = await Promise.all([request("/api/matches"), request("balls?tail=40")]);
+      if (dead || id !== requestId || m.seq < cursor.current) return;
+      setState(m.state);
+      setBalls(tail.balls.filter((b: Ball) => b.seq <= m.seq));
+      cursor.current = m.seq;
+    }
+    sync()
+      .then(() => {
+        if (dead) return;
+        close = connect(
+          cursor.current,
+          (e) => {
+            if (e.type === "ball") {
+              cursor.current = Number(e.seq);
+              sync().catch(() => setStatus("Stale"));
+            }
+            if (e.type === "commentary")
+              setBalls((xs) =>
+                xs.map((b) => (b.seq === e.ballSeq ? { ...b, line: String(e.line) } : b)),
+              );
+            if (e.type === "chat")
+              chat((xs) => [...xs.filter((m) => m.id !== e.id), e as unknown as Talk].slice(-50));
+          },
+          setStatus,
+        );
+      })
+      .catch(() => setStatus("Offline"));
+    const timer = setInterval(() => {
+      if (!dead) sync().catch(() => setStatus("Offline"));
+    }, 12000);
+    return () => {
+      dead = true;
+      clearInterval(timer);
+      close();
+    };
+  }, [version]);
+  useEffect(() => {
+    let valid = true;
+    request("leaderboard")
+      .then((x) => {
+        if (valid) rank(x.leaderboard);
+      })
+      .catch(() => {});
+    if (token)
+      request("predictions", token)
+        .then((x) => {
+          if (valid) save(x.picks);
+        })
+        .catch(() => {});
+    if (tab === 4)
+      request("chat")
+        .then((x) => {
+          if (valid) chat(x.messages);
+        })
+        .catch(() => {});
+    return () => {
+      valid = false;
+    };
+  }, [tab, token, balls.at(-1)?.seq]);
+  async function act(fn: () => Promise<void>) {
+    wait(true);
+    warn("");
+    try {
+      await fn();
+    } catch (e) {
+      warn(e instanceof Error ? e.message : "Try again");
+    } finally {
+      wait(false);
+    }
+  }
+  function change(n: number) {
+    select(n);
+    warn("");
+  }
+  function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = e.currentTarget,
+      data = Object.fromEntries(new FormData(form));
+    void act(async () => {
+      if (dialog) {
+        setSession(await request("/api/auth/" + (signup ? "signup" : "login"), "", data));
+        login(false);
+      } else if (tab === 4) {
+        await request("chat", token, data);
+        form.reset();
+      } else {
+        const x = await request("ask", token, data);
+        reply(x.answer + " · Innings " + x.innings + " / ball #" + x.seq);
+      }
+    });
+  }
+  const i = state?.current,
+    next = state && ready(state),
+    n = next?.current;
+  const target = state?.first ? state.first.runs + 1 : 0;
+  const over = (n?.overs.length ?? 0) + 1;
+  const ticket = picks.find(
+    (p) => p.cycle === next?.cycle && p.innings === n?.innings && p.ordinal === over,
+  );
+  const recent = balls.filter(
+    (b) => b.cycle === state?.cycle && b.innings === i?.innings && b.over === i?.overs.length,
+  );
+  const signin = (
+    <button
+      type="button"
+      className="action"
+      onClick={() => {
+        warn("");
+        login(true);
+      }}
+    >
+      Sign in <ArrowRight size={16} />
+    </button>
+  );
+  const predictor = (
+    <section className="ticket">
+      <small>THE OVER TICKET</small>
+      <h2>
+        Over {over} · {teams[(n?.innings ?? 1) - 1]}
+      </h2>
+      <p>
+        {ticket
+          ? "Locked in · " + ticket.bucket + " runs"
+          : over > 20
+            ? "Next innings opens shortly"
+            : "How many runs? Exact +10 · Adjacent +3"}
+      </p>
+      <div className="flex gap-2">
+        {["0-5", "6-10", "11+"].map((bucket) => (
+          <button
+            className={ticket?.bucket === bucket ? "selected" : ""}
+            type="button"
+            key={bucket}
+            disabled={pending || !!ticket || over > 20 || status !== "Live"}
+            onClick={() => {
+              if (!token) return login(true);
+              void act(async () => {
+                const pick = await request("predictions", token, {
+                  cycle: next?.cycle,
+                  innings: n?.innings,
+                  over,
+                  bucket,
+                });
+                save((xs) => [pick, ...xs]);
+              });
+            }}
+          >
+            {bucket}
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+  return (
+    <div className={dark ? "page dark" : "page"}>
+      <header>
+        <div className="wrap flex items-center gap-3">
+          <strong>
+            <Activity aria-hidden />
+            Krikbuzz
+          </strong>
+          <small className="hidden sm:block">MATCH CENTRE</small>
+          <button
+            type="button"
+            className="ml-auto"
+            aria-label="Switch theme"
+            onClick={() => toggle(!dark)}
+          >
+            {dark ? <Sun /> : <Moon />}
+          </button>
+          {session ? (
+            <button
+              type="button"
+              onClick={() => {
+                setSession(undefined);
+                save([]);
+                reply("");
+              }}
+            >
+              Sign out
+            </button>
+          ) : (
+            signin
+          )}
+        </div>
+      </header>
+      <main className="wrap">
+        <div className="meta">
+          <small>SIMULATED T20 · MATCH {state?.cycle ?? "—"}</small>
+          <button type="button" onClick={() => refresh((v) => v + 1)}>
+            <Radio size={16} />
+            {status}
+          </button>
+        </div>
+        {!state || !i ? (
+          <p role="status">
+            {status === "Offline"
+              ? "Feed unavailable. Retry using the connection button."
+              : "Opening the scorebook…"}
+          </p>
+        ) : (
+          <>
+            <section className="score">
+              <div>
+                <small>INNINGS {i.innings} / 2</small>
+                <h1>
+                  {teams[i.innings - 1]} <span>vs {teams[2 - i.innings]}</span>
+                </h1>
+                <div className="digits" aria-live="polite">
+                  {i.runs}
+                  <em>/{i.wickets}</em>{" "}
+                  <b>
+                    {notation(i.legal)} <small>OV</small>
+                  </b>
+                </div>
+                <div className="flex gap-4 flex-wrap">
+                  <span>
+                    CRR <b>{rate(i.runs, i.legal)}</b>
+                  </span>
+                  {target > 0 && (
+                    <>
+                      <span>
+                        Target <b>{target}</b>
+                      </span>
+                      <span>
+                        RRR <b>{state.result ? "—" : rate(target - i.runs, 120 - i.legal)}</b>
+                      </span>
+                    </>
+                  )}
+                </div>
+              </div>
+              <div className="crease">
+                <small>
+                  {state.result ||
+                    (i.wickets === 10 || i.legal === 120
+                      ? "Innings complete"
+                      : target
+                        ? "Need " + (target - i.runs) + " off " + (120 - i.legal)
+                        : "AT THE CREASE")}
+                </small>
+                {[i.strike, i.other].map((k) => (
+                  <div key={k}>
+                    {i.bat[k].name} {k === i.strike ? "*" : ""}
+                    <b>
+                      {i.bat[k].runs} ({i.bat[k].balls})
+                    </b>
+                  </div>
+                ))}
+                <div>
+                  Bowling <b>{recent.at(-1)?.bowler ?? i.bowl[0].name}</b>
+                </div>
+              </div>
+            </section>
+            <div className="strip">
+              <small>OVER {i.overs.length || 1}</small>
+              {recent.map((b) => (
+                <span key={b.seq} className={b.wicket ? "out" : b.runs >= 4 ? "hit" : ""}>
+                  {mark(b)}
+                </span>
+              ))}
+              <b>{i.overs.at(-1) ?? 0} runs</b>
+            </div>
+            <nav>
+              {tabs.map((t, k) => (
+                <button type="button" key={t} aria-pressed={tab === k} onClick={() => change(k)}>
+                  {t}
+                </button>
+              ))}
+            </nav>
+            {error && !dialog && <p role="alert">{error}</p>}
+            <div className="columns">
+              <article>
+                <h2>{tabs[tab]}</h2>
+                {tab === 0 && (
+                  <>
+                    {balls.length === 0 && <p>Waiting for the first ball.</p>}
+                    {balls
+                      .slice()
+                      .reverse()
+                      .map((b) => (
+                        <div key={b.seq} className="entry">
+                          <small>{b.overs}</small>
+                          <span className={b.wicket ? "out" : b.runs >= 4 ? "hit" : ""}>
+                            {mark(b)}
+                          </span>
+                          <div>
+                            <b>
+                              {b.bowler} to {b.batter}
+                            </b>
+                            <p>
+                              {b.line ??
+                                (b.wicket ? "Wicket" : b.runs === 1 ? "1 run" : b.runs + " runs")}
+                              {!b.line && " · AI pending"}
+                            </p>
+                          </div>
+                        </div>
+                      ))}
+                  </>
+                )}
+                {tab === 1 &&
+                  [i, ...(state.first ? [state.first] : [])].map((x) => (
+                    <section key={x.innings}>
+                      <h3>
+                        {teams[x.innings - 1]} · {x.runs}/{x.wickets}
+                      </h3>
+                      <table>
+                        <thead>
+                          <tr>
+                            <th>Batting</th>
+                            <th>R</th>
+                            <th>B</th>
+                            <th>4s</th>
+                            <th>6s</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {x.bat.map((p) => (
+                            <tr key={p.name}>
+                              <td>
+                                {p.name}
+                                {p.out ? " · out" : ""}
+                              </td>
+                              <td>{p.runs}</td>
+                              <td>{p.balls}</td>
+                              <td>{p.fours}</td>
+                              <td>{p.sixes}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                      <table>
+                        <thead>
+                          <tr>
+                            <th>Bowling</th>
+                            <th>O</th>
+                            <th>R</th>
+                            <th>W</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {x.bowl.map((p) => (
+                            <tr key={p.name}>
+                              <td>{p.name}</td>
+                              <td>{notation(p.balls)}</td>
+                              <td>{p.runs}</td>
+                              <td>{p.wickets}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </section>
+                  ))}
+                {tab === 2 && (
+                  <>
+                    {predictor}
+                    {picks.map((p) => (
+                      <p key={[p.cycle, p.innings, p.ordinal].join("-")}>
+                        Match {p.cycle} · Innings {p.innings} · Over {p.ordinal} · {p.bucket} ·{" "}
+                        {p.status} {p.points}
+                      </p>
+                    ))}
+                  </>
+                )}
+                {tab === 3 &&
+                  (ranks.length ? (
+                    ranks.map((r, k) => (
+                      <p key={r.id}>
+                        {k + 1}. {r.name} · {r.points} pts
+                      </p>
+                    ))
+                  ) : (
+                    <p>Standings appear after the first pick settles.</p>
+                  ))}
+                {tab >= 4 && (
+                  <>
+                    {token ? (
+                      <form key={tab} onSubmit={submit}>
+                        <label>
+                          {tab === 4 ? "Message" : "Ask about this innings"}
+                          <input
+                            name={tab === 4 ? "text" : "question"}
+                            required
+                            maxLength={300}
+                            placeholder={
+                              tab === 4 ? "Join the conversation" : "Who is the top scorer?"
+                            }
+                          />
+                        </label>
+                        <button className="action" disabled={pending} type="submit">
+                          {pending ? "Checking…" : "Send"}
+                        </button>
+                      </form>
+                    ) : (
+                      signin
+                    )}
+                    {tab === 4 ? (
+                      talk.length ? (
+                        talk
+                          .slice()
+                          .reverse()
+                          .map((m) => (
+                            <p key={m.id}>
+                              <b>{m.name}</b> {m.text}
+                            </p>
+                          ))
+                      ) : (
+                        <p>No messages yet.</p>
+                      )
+                    ) : (
+                      <p aria-live="polite">{answer}</p>
+                    )}
+                  </>
+                )}
+              </article>
+              <aside>
+                {tab !== 2 && predictor}
+                <section>
+                  <small>IN THE BOOK</small>
+                  <h2>Match notes</h2>
+                  <p>Simulated teams and deliveries. No real fixtures or money involved.</p>
+                  {session?.user.role === "admin" && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        act(async () => {
+                          await request("simulate", token, {});
+                        })
+                      }
+                    >
+                      Advance simulator
+                    </button>
+                  )}
+                </section>
+              </aside>
+            </div>
+          </>
+        )}
+      </main>
+      {dialog && (
+        <div className="overlay">
+          <form onSubmit={submit}>
+            <h2>{signup ? "Join the crowd" : "Sign in"}</h2>
+            {signup && (
+              <label>
+                Name
+                <input name="name" required maxLength={40} />
+              </label>
+            )}
+            <label>
+              Email
+              <input type="email" name="email" required />
+            </label>
+            <label>
+              Password
+              <input type="password" name="password" minLength={8} required />
+            </label>
+            {error && <p role="alert">{error}</p>}
+            <button className="action" type="submit" disabled={pending}>
+              Continue
+            </button>
+            <button type="button" onClick={() => join(!signup)}>
+              {signup ? "Existing account" : "Create account"}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                login(false);
+                warn("");
+              }}
+            >
+              Close
+            </button>
+          </form>
+        </div>
+      )}
+    </div>
+  );
+}
 const root = document.getElementById("root");
-if (root) createRoot(root).render(<main>Krikbuzz Live · Simulated cricket</main>);
+if (root) createRoot(root).render(<App />);

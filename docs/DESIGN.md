@@ -1,0 +1,2 @@
+# Scorer’s Margin
+Compared three layouts using the same chase. A transcript-first page hid the score on narrow phones. A ticket-first version favored frequent players and displaced the current batters. A persistent scorebook with a chase line, over marks and adjacent ticket kept the cricket readable at a glance. Use text and accessible contrast in both themes. No animation or decorative glass is needed.
