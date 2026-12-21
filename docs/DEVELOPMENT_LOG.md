@@ -18,3 +18,5 @@ Verified origin/main b98736f8afaa5f1fad4426172614e231e65b6358 — feat: moderate
 Stage 8 • AI intent router, durable per-ball lease, constrained line selection and retry tests. Live provider, billing, sustained quota and semantic quality unverified.
 Verified origin/main cb3db700091569de8f94fc0f1bd1ab5001f7b384 — feat: ground Ask in typed score statistics and queue constrained commentary.
 Stage 9 • React match centre and themes. Playwright Chromium passed six widths in two themes and disposable signup. Corrected singular run label after visual review.
+Verified origin/main 291df1d1df02a915dca34eda32389526245ff7b1 — feat: build responsive match centre, scorecards and fan tabs.
+QA checkpoint • local loopback cohorts 1/10/50/100. All receipts matched. Additional reconnect and origin tests. Stages 10 and 11 held pending required live AI checks.
