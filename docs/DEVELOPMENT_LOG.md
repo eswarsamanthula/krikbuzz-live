@@ -23,3 +23,5 @@ QA checkpoint • local loopback cohorts 1/10/50/100. All receipts matched. Addi
 Verified origin/main f3d24466de149ecf4acdaa23e05f37537f6adb82 — test: record sustained fan-out and verify repeated cursor recovery.
 Stage 13 • headers, safer errors and HTTPS production check. Added throttle and CSP regression. npm audit --omit=dev reported zero known vulnerabilities.
 Security regression caught an inactive route limiter. Delayed auth and Ask route registration until the Fastify plugin is ready. Rechecked thirteenth request for HTTP 429.
+Verified origin/main 84d376b6876f9c77efb9342eacc4c7b4b3f7d4fa — fix: register protected routes after rate limiter and enforce response security.
+Stage 14 preparation • Compose configuration checked only. Deployment requires host, TLS, backup storage and approved AI capacity.

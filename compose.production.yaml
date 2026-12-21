@@ -1,0 +1,27 @@
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?required}
+      POSTGRES_DB: krikbuzz
+    volumes: ["scores:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d krikbuzz"]
+      interval: 5s
+      retries: 12
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?required}
+      JWT_SECRET: ${JWT_SECRET:?required}
+      ORIGIN: ${ORIGIN:?required}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      AI_DAILY_LIMIT: ${AI_DAILY_LIMIT:-0}
+    ports: ["127.0.0.1:4280:4280"]
+volumes:
+  scores: {}
