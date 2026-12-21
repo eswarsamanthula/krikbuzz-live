@@ -20,3 +20,6 @@ Verified origin/main cb3db700091569de8f94fc0f1bd1ab5001f7b384 — feat: ground A
 Stage 9 • React match centre and themes. Playwright Chromium passed six widths in two themes and disposable signup. Corrected singular run label after visual review.
 Verified origin/main 291df1d1df02a915dca34eda32389526245ff7b1 — feat: build responsive match centre, scorecards and fan tabs.
 QA checkpoint • local loopback cohorts 1/10/50/100. All receipts matched. Additional reconnect and origin tests. Stages 10 and 11 held pending required live AI checks.
+Verified origin/main f3d24466de149ecf4acdaa23e05f37537f6adb82 — test: record sustained fan-out and verify repeated cursor recovery.
+Stage 13 • headers, safer errors and HTTPS production check. Added throttle and CSP regression. npm audit --omit=dev reported zero known vulnerabilities.
+Security regression caught an inactive route limiter. Delayed auth and Ask route registration until the Fastify plugin is ready. Rechecked thirteenth request for HTTP 429.

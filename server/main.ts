@@ -11,6 +11,12 @@ import { predictions } from "./picks";
 
 const env = config.parse(process.env);
 const db = new pg.Pool({ connectionString: env.DATABASE_URL });
+db.on("error", () => console.error("Database connection interrupted"));
+if (
+  process.env.NODE_ENV === "production" &&
+  (!env.ORIGIN.startsWith("https://") || new URL(env.ORIGIN).origin !== env.ORIGIN)
+)
+  throw Error("Set exact HTTPS ORIGIN");
 await migrate(db);
 const api = app();
 feed(api, db);
@@ -19,7 +25,7 @@ auth(api, db, env.JWT_SECRET);
 const broadcast = hub(api, db, env.ORIGIN);
 const model = provider(db);
 chat(api, db, model, broadcast);
-ask(api, db, model);
+api.after(() => ask(api, db, model));
 const jobs = worker(db, model, broadcast);
 const clock = simulator(db);
 api.get("/api/status", clock.metrics);
