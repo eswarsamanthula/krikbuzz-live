@@ -14,3 +14,5 @@ Verified origin/main 221c093518a09cb422f784cf7684e66ce960ca5e — feat: deliver 
 Stage 6 • picks table, routes, settlement and nine bucket cases. One demo match. Overs open until the first delivery, including a wide. Partial overs void.
 Verified origin/main 41fd67d4e9d90254823d50b40743a49ce1ff815f — feat: lock predictions transactionally and compute standings from settled picks.
 Stage 7 • chat, Groq adapter, daily request limit, raw load harness. Mock allow/block/timeout verified, live moderation pending credentials.
+Verified origin/main b98736f8afaa5f1fad4426172614e231e65b6358 — feat: moderate chat before persistence and enforce rolling fan limits.
+Stage 8 • AI intent router, durable per-ball lease, constrained line selection and retry tests. Live provider, billing, sustained quota and semantic quality unverified.

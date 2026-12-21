@@ -1,4 +1,5 @@
 import pg from "pg";
+import { ask, worker } from "./ai";
 import { app } from "./app";
 import { auth } from "./auth";
 import { chat } from "./chat";
@@ -18,9 +19,12 @@ auth(api, db, env.JWT_SECRET);
 const broadcast = hub(api, db, env.ORIGIN);
 const model = provider(db);
 chat(api, db, model, broadcast);
+ask(api, db, model);
+const jobs = worker(db, model, broadcast);
 const clock = simulator(db);
 api.get("/api/status", clock.metrics);
 api.addHook("onClose", async () => {
+  clearInterval(jobs);
   clock.stop();
   await db.end();
 });
