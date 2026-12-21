@@ -10,3 +10,5 @@ Stage 4 • server/auth, fans and auth tests. Only a database operator can promo
 Made public account fields explicit after lint detected an implicit type.
 Verified origin/main e7fec91d96c6a16122b7d4c25e4435e2de7a9d7e — feat: authenticate fans with scrypt and enforce live database roles.
 Stage 5 • hub, client, integration test for 101–106 and 50 raw clients. Continuous 120 ms reads share batches by cursor. Sustained results follow separately.
+Verified origin/main 221c093518a09cb422f784cf7684e66ce960ca5e — feat: deliver ordered PostgreSQL replay and reconnect raw sockets.
+Stage 6 • picks table, routes, settlement and nine bucket cases. One demo match. Overs open until the first delivery, including a wide. Partial overs void.

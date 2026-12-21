@@ -3,6 +3,7 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { type Ball, draw, initial, play, type Shot, type State } from "../shared/engine";
 import { type DB, tx } from "./db";
+import { settle } from "./picks";
 export async function tick(db: DB, fixture?: Shot) {
   return tx(db, async (c) => {
     const row = (await c.query("SELECT * FROM matches WHERE id='demo' FOR UPDATE")).rows[0];
@@ -15,6 +16,7 @@ export async function tick(db: DB, fixture?: Shot) {
       "UPDATE matches SET state=$1,seq=$2,due=clock_timestamp()+interval '2600 ms' WHERE id='demo'",
       [next, event.seq],
     );
+    await settle(c, event, next);
     return event;
   });
 }
