@@ -10,3 +10,6 @@ Use an approved continuously running Linux VM with persistent disk, PostgreSQL 1
 6. Monitor external heartbeat, stalled flag, growing queue, disk space, memory, egress and provider errors continuously through Jan 31. Nightly pg_dump -Fc to an encrypted off-host store, retain seven daily copies, verify restore into a new isolated database. Record last seq, stop writers during recovery, compare restored history before promotion. Restore prior compatible image on regression. Never roll back to a stale cursor without reconciling lost writes.
 
 No Docker engine or approved public host was available during preparation. Validate actual proxy, TLS, backups and automatic restart before claiming deployment.
+
+
+For private inference see LOCAL_AI.md and the Compose overlay. Compose configuration validated locally with placeholder image settings. Container startup, public DNS, HTTPS, WSS, backup automation and VM suitability are unverified. No provisioning performed.

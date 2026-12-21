@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 test("responsive scorebook", async ({ page }, info) => {
@@ -16,6 +17,13 @@ test("responsive scorebook", async ({ page }, info) => {
       await page.setViewportSize({ width, height: 900 });
       for (const name of ["Scorecard", "Predict", "Standings", "Chat", "Ask", "Commentary"]) {
         await page.getByRole("button", { name, exact: true }).click();
+        if (info.project.name === "chromium" && width === 390 && name === "Scorecard") {
+          await page.screenshot({ path: "docs/screenshots/" + theme + "-scorecard.png" });
+          const result = await new AxeBuilder({ page })
+            .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+            .analyze();
+          expect.soft(result.violations.map((v) => [v.id, v.nodes[0].target])).toEqual([]);
+        }
         expect(
           await page.evaluate(() => document.documentElement.scrollWidth),
           name,

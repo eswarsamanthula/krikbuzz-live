@@ -37,3 +37,6 @@ AI verification tooling • separate temporary test schema, at most eight explic
 Verified origin/main a53742c926eef9122f2657f3a0cde3e711b9ac54 — test: isolate a capped live Groq probe and verify scoring during AI outages.
 
 Local AI stage. Real 20-call test passed after prompt refinement and a narrow sports criticism rule. Updated the lease test to verify newest-first handling and backfill. 18 automated tests passed. Compose overlay config validated only.
+
+
+Verified origin/main a61e994c85c31ea5cd2a5c420c955f2081baed8d and successful CI. Local release review added mobile chase metrics, innings tables, result totals, targeted axe checks and real browser inference checks. See TEST_REPORT.md and PERFORMANCE_REPORT.md.

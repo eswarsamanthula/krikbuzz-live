@@ -314,7 +314,7 @@ function App() {
             )}
             <section className="score">
               <div>
-                <small>INNINGS {i.innings} / 2</small>
+                <small>{state.result ? "FULL TIME" : "INNINGS " + i.innings + " / 2"}</small>
                 <h1>
                   {teams[i.innings - 1]} <span>vs {teams[2 - i.innings]}</span>
                 </h1>
@@ -325,7 +325,7 @@ function App() {
                     {notation(i.legal)} <small>OV</small>
                   </b>
                 </div>
-                <div className="flex gap-4 flex-wrap">
+                <div className="rates">
                   <span>
                     CRR <b>{rate(i.runs, i.legal)}</b>
                   </span>
@@ -350,17 +350,36 @@ function App() {
                         ? "Need " + (target - i.runs) + " off " + (120 - i.legal)
                         : "AT THE CREASE")}
                 </small>
-                {[i.strike, i.other].map((k) => (
-                  <div key={k}>
-                    {i.bat[k].name} {k === i.strike ? "*" : ""}
-                    <b>
-                      {i.bat[k].runs} ({i.bat[k].balls})
-                    </b>
-                  </div>
-                ))}
-                <div>
-                  Bowling <b>{recent.at(-1)?.bowler ?? i.bowl[0].name}</b>
-                </div>
+                {state.result && state.first ? (
+                  <>
+                    <div>
+                      {teams[0]}
+                      <b>
+                        {state.first.runs}/{state.first.wickets} ({notation(state.first.legal)})
+                      </b>
+                    </div>
+                    <div>
+                      {teams[1]}
+                      <b>
+                        {i.runs}/{i.wickets} ({notation(i.legal)})
+                      </b>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    {[i.strike, i.other].map((k) => (
+                      <div key={k}>
+                        {i.bat[k].name} {k === i.strike ? "*" : ""}
+                        <b>
+                          {i.bat[k].runs} ({i.bat[k].balls})
+                        </b>
+                      </div>
+                    ))}
+                    <div>
+                      Bowling <b>{recent.at(-1)?.bowler ?? i.bowl[0].name}</b>
+                    </div>
+                  </>
+                )}
               </div>
             </section>
             <div className="strip">
@@ -372,7 +391,7 @@ function App() {
               ))}
               <b>{i.overs.at(-1) ?? 0} runs</b>
             </div>
-            <nav>
+            <nav aria-label="Match centre">
               {tabs.map((t, k) => (
                 <button type="button" key={t} aria-pressed={tab === k} onClick={() => change(k)}>
                   {t}
@@ -408,7 +427,11 @@ function App() {
                             <p>
                               {b.line ??
                                 (b.wicket ? "Wicket" : b.runs === 1 ? "1 run" : b.runs + " runs")}
-                              {!b.line && enabled && Date.now() - b.at < 12000 && " · AI pending"}
+                              {b.line && <small className="byline">AI</small>}
+                              {!b.line &&
+                                enabled &&
+                                Date.now() - b.at >= 12000 &&
+                                " · Commentary delayed"}
                             </p>
                           </div>
                         </div>
@@ -418,7 +441,7 @@ function App() {
                 {tab === 1 &&
                   [i, ...(state.first ? [state.first] : [])].map((x) => (
                     <section key={x.innings}>
-                      <h3>
+                      <h3 className="innings-title">
                         {teams[x.innings - 1]} · {x.runs}/{x.wickets}
                       </h3>
                       <table>
@@ -429,6 +452,7 @@ function App() {
                             <th>B</th>
                             <th>4s</th>
                             <th>6s</th>
+                            <th title="Strike rate">SR</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -442,6 +466,7 @@ function App() {
                               <td>{p.balls}</td>
                               <td>{p.fours}</td>
                               <td>{p.sixes}</td>
+                              <td>{p.balls ? ((100 * p.runs) / p.balls).toFixed(1) : "—"}</td>
                             </tr>
                           ))}
                         </tbody>
@@ -453,6 +478,7 @@ function App() {
                             <th>O</th>
                             <th>R</th>
                             <th>W</th>
+                            <th title="Economy rate">Econ</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -462,6 +488,7 @@ function App() {
                               <td>{notation(p.balls)}</td>
                               <td>{p.runs}</td>
                               <td>{p.wickets}</td>
+                              <td>{p.balls ? rate(p.runs, p.balls) : "—"}</td>
                             </tr>
                           ))}
                         </tbody>

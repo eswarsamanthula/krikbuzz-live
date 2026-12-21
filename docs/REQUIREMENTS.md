@@ -7,8 +7,8 @@ All public checks pending. The acceptance matrix covers the single demo match. C
 |M2 • 12|shared/engine, feed, matches and balls|engine and feed tests, status metrics|confirm continuing cycles and max gaps|
 |M3 • 20|hub, web/connect, exclusive ordered SQL|socket, recovery, scripts/load.mjs|repeat 50-client test over WSS|
 |M4 • 15|picks, unique keys and settlement|picks tests, all nine cases|race with live first event and check leaderboard|
-|M5 • 10|chat, llm, attempts, chat history|scripted moderation and sixth request|live multilingual abuse, 422, 429 and two viewers|
-|M6 • 18|ai, llm, pending lease and typed facts|AI fixtures, bad response and timeout|check real outputs, latency, quotas, costs|
+|M5 • 10|chat, llm, attempts, chat history|scripted and local model moderation, sixth request|live multilingual abuse, 422, 429 and two viewers|
+|M6 • 18|ai, llm, pending lease and typed facts|20 local model calls, fixtures, bad response and timeout|check real outputs, latency, quotas, costs|
 |M7 • 15|web/main, style, native dialog|Playwright matrix and offline recovery|manual keyboard, assistive technology, production UI|
 |G1, G2|deferred|no two-node or summary claims|hold until core passes|
 |Bonus|deferred|no PWA, voice or push claims|test actual public origin before claiming|

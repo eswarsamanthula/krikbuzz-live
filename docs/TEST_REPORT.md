@@ -7,3 +7,10 @@ Run npm run check after configuring a disposable TEST_DATABASE_URL with database
 - Pending public URL checks, backup restore, multi-host interruption, extended memory profiling, screen reader review and production AI checks. Refer to PERFORMANCE_REPORT.md for the measured socket cohort.
 
 Final local matrix on Dec 21 • 9/9 Playwright cases passed across Chromium, Firefox and WebKit in 1.4 minutes. Each engine checked responsive tabs, disposable account creation and sign-out, and browser offline/online recovery. Observed score visible after 512, 1856 and 1069 ms respectively on these single headless runs. Vitest 14/14 passed including CSP, authentication throttling, repeated reconnects and invalid origins. Neither a private production session nor a live LLM was tested.
+
+
+## Local release check, December 21
+
+18/18 Vitest and 12/12 Playwright passed. Chromium, Firefox and WebKit first score samples were 412, 1022 and 448 ms. Completed-match prediction closure and rollover were exercised with controlled match state. Chromium axe WCAG 2 A/AA and 2.1 AA checks covered the 390 px scorecard in both themes. No violations in that scope.
+
+Run node scripts/browser-local.mjs with local inference and a disposable local instance. It creates a real fan, waits for a rendered line, checks a run-rate answer, allows praise and rejects a threat. Observed 200, 200 and 422. Real isolated probe passed six captions, nine intents, five moderation decisions and a sixth rate-limited attempt. Separate pg_dump/pg_restore to a temporary database preserved match cursor and maximum sequence 1118, 13 fans and 2 chat rows. npm audit returned zero known vulnerabilities.
