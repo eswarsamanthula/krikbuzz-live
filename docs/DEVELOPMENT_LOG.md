@@ -29,3 +29,5 @@ Verified origin/main dbd1006b63b72a1edbc2c5288a754fb53cffeb40 — build: prepare
 Browser QA • recovered online without reload, added retry after initial network errors and native modal semantics. All 9 Playwright checks passed on Chromium, Firefox and WebKit.
 Verified origin/main 362c374e5e203809b6052fe84534178b308c4024 — fix: restore socket on network recovery and contain account dialog focus.
 Documentation • 62 practice answers and walkthrough, README, operational risks, feature status, AI disclosure, release gates. No public deployment or submission.
+Verified origin/main 8ae1a625ae2b7665f0e3966abb00b031e70e1067 — docs: publish setup, data model, release gates and walkthrough practice.
+Final contract checks • concurrent pick and first delivery, typed Ask evidence and provider outage. See git log and GitHub Actions for the containing commit and verification.
