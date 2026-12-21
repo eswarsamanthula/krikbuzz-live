@@ -1,5 +1,6 @@
 import pg from "pg";
 import { app } from "./app";
+import { auth } from "./auth";
 import { config, migrate } from "./db";
 import { feed, simulator } from "./feed";
 
@@ -8,6 +9,7 @@ const db = new pg.Pool({ connectionString: env.DATABASE_URL });
 await migrate(db);
 const api = app();
 feed(api, db);
+auth(api, db, env.JWT_SECRET);
 const clock = simulator(db);
 api.get("/api/status", clock.metrics);
 api.addHook("onClose", async () => {

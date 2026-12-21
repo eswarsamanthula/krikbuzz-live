@@ -1,0 +1,1 @@
+CREATE TABLE fans(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),email text UNIQUE NOT NULL,name text NOT NULL,salt text NOT NULL,digest bytea NOT NULL,role text NOT NULL DEFAULT 'fan' CHECK(role IN ('admin','fan')));

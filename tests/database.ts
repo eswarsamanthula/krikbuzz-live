@@ -6,6 +6,6 @@ export async function database() {
     throw Error("Set TEST_DATABASE_URL ending in /kriktest");
   const db = new pg.Pool({ connectionString: url });
   await migrate(db);
-  await db.query("TRUNCATE matches CASCADE; INSERT INTO matches(id) VALUES ('demo')");
+  await db.query("TRUNCATE fans,matches CASCADE; INSERT INTO matches(id) VALUES ('demo')");
   return db;
 }
