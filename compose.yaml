@@ -1,0 +1,10 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      POSTGRES_DB: krikbuzz
+    volumes: ["scores:/var/lib/postgresql/data"]
+    ports: ["127.0.0.1:55432:5432"]
+volumes:
+  scores: {}

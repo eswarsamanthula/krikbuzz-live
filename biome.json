@@ -1,0 +1,4 @@
+{
+  "files": { "includes": ["**/*.ts", "**/*.tsx", "!!**/node_modules", "!!**/dist", "!!**/.local"] },
+  "formatter": { "indentStyle": "space", "lineWidth": 100 }
+}
