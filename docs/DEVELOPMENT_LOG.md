@@ -8,3 +8,5 @@ Stage 3 • feed, migration 002 and real PostgreSQL competing-clock test. Tick t
 Verified origin/main 48aa6ad47dd6aac55a312c9b747555c057539446 — feat: persist the demo simulator and exclusive delivery cursor.
 Stage 4 • server/auth, fans and auth tests. Only a database operator can promote a fan. Tokens expire in 12 hours.
 Made public account fields explicit after lint detected an implicit type.
+Verified origin/main e7fec91d96c6a16122b7d4c25e4435e2de7a9d7e — feat: authenticate fans with scrypt and enforce live database roles.
+Stage 5 • hub, client, integration test for 101–106 and 50 raw clients. Continuous 120 ms reads share batches by cursor. Sustained results follow separately.

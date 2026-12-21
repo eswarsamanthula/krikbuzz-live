@@ -1,0 +1,101 @@
+import type { FastifyInstance } from "fastify";
+import { WebSocket, WebSocketServer } from "ws";
+import type { Ball } from "../shared/engine";
+import type { DB } from "./db";
+import { cursor, latest } from "./feed";
+export function hub(api: FastifyInstance, db: DB, origin: string) {
+  const wss = new WebSocketServer({ noServer: true, maxPayload: 1024, perMessageDeflate: false });
+  const alive = new WeakSet<WebSocket>();
+  const offsets = new Map<WebSocket, number>();
+  let busy = false;
+  async function poll() {
+    if (busy || !offsets.size) return;
+    busy = true;
+    try {
+      const batches = new Map<number, Promise<Ball[]>>();
+      await Promise.all(
+        Array.from(offsets, async ([socket, last]) => {
+          if (socket.readyState !== WebSocket.OPEN) return;
+          if (socket.bufferedAmount > 512000) {
+            socket.terminate();
+            return;
+          }
+          if (socket.bufferedAmount > 128000) return;
+          if (!batches.has(last))
+            batches.set(
+              last,
+              db
+                .query(
+                  "SELECT body FROM balls WHERE match='demo' AND seq>$1 ORDER BY seq LIMIT 64",
+                  [last],
+                )
+                .then((r) => r.rows.map((row) => row.body)),
+            );
+          for (const ball of (await batches.get(last)) ?? []) {
+            if (!offsets.has(socket)) break;
+            if (ball.seq !== last + 1) {
+              socket.close(1013);
+              break;
+            }
+            socket.send(JSON.stringify(ball));
+            last = ball.seq;
+            offsets.set(socket, last);
+          }
+        }),
+      );
+    } catch {
+      console.error("Replay read failed");
+    } finally {
+      busy = false;
+    }
+  }
+  const timer = setInterval(poll, 120);
+  const heart = setInterval(() => {
+    for (const s of offsets.keys()) {
+      if (!alive.has(s)) s.terminate();
+      else {
+        alive.delete(s);
+        s.ping();
+      }
+    }
+  }, 15000);
+  api.server.on("upgrade", async (req, socket, head) => {
+    socket.on("error", () => socket.destroy());
+    try {
+      const url = new URL(req.url ?? "/", "http://localhost");
+      const last = cursor.parse(url.searchParams.get("since") ?? 0);
+      if (
+        url.pathname !== "/ws" ||
+        url.searchParams.get("matchId") !== "demo" ||
+        (req.headers.origin && req.headers.origin !== origin) ||
+        offsets.size >= 512 ||
+        last > (await latest(db)).seq
+      ) {
+        socket.destroy();
+        return;
+      }
+      wss.handleUpgrade(req, socket, head, (s) => {
+        offsets.set(s, last);
+        alive.add(s);
+        s.on("pong", () => alive.add(s));
+        s.on("message", () => s.close(1008));
+        s.on("error", () => s.terminate());
+        s.on("close", () => offsets.delete(s));
+        void poll();
+      });
+    } catch {
+      socket.destroy();
+    }
+  });
+  api.addHook("preClose", async () => {
+    clearInterval(timer);
+    clearInterval(heart);
+    for (const s of offsets.keys()) s.terminate();
+    wss.close();
+  });
+  return (event: unknown) => {
+    const data = JSON.stringify(event);
+    for (const s of offsets.keys())
+      if (s.readyState === WebSocket.OPEN && s.bufferedAmount < 128000) s.send(data);
+  };
+}
