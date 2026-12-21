@@ -25,3 +25,5 @@ Stage 13 • headers, safer errors and HTTPS production check. Added throttle an
 Security regression caught an inactive route limiter. Delayed auth and Ask route registration until the Fastify plugin is ready. Rechecked thirteenth request for HTTP 429.
 Verified origin/main 84d376b6876f9c77efb9342eacc4c7b4b3f7d4fa — fix: register protected routes after rate limiter and enforce response security.
 Stage 14 preparation • Compose configuration checked only. Deployment requires host, TLS, backup storage and approved AI capacity.
+Verified origin/main dbd1006b63b72a1edbc2c5288a754fb53cffeb40 — build: prepare persistent Docker deployment and recovery runbook.
+Browser QA • recovered online without reload, added retry after initial network errors and native modal semantics. All 9 Playwright checks passed on Chromium, Firefox and WebKit.

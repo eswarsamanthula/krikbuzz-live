@@ -44,8 +44,8 @@ aside section,.ticket{padding:22px;border-top:2px solid var(--ink);margin-bottom
 table{width:100%;text-align:right;margin:14px 0}
 th,td{padding:9px 4px;border-bottom:1px solid var(--line)}
 th:first-child,td:first-child{text-align:left}
-.overlay{position:fixed;inset:0;background:#0009;display:grid;place-items:center;z-index:3}
-.overlay form{background:var(--paper);padding:22px;width:min(94%,410px);border-radius:12px;max-height:95vh;overflow:auto}
+dialog{margin:auto;color:var(--ink);background:var(--paper);border-radius:12px}dialog::backdrop{background:#0009}
+dialog form{background:var(--paper);padding:22px;width:min(88vw,410px);border-radius:12px;max-height:95vh;overflow:auto}
 input{width:100%;border:1px solid var(--muted);border-radius:6px;padding:12px;margin:6px 0 14px}
 [role=alert]{border-left:4px solid #d44;padding-left:12px}
 @media(max-width:760px){

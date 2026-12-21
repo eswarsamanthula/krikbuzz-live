@@ -57,10 +57,19 @@ function App() {
     [version, refresh] = useState(0);
   const token = session?.token ?? "";
   const cursor = useRef(0);
+  const modal = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (dialog) modal.current?.showModal();
+    else modal.current?.close();
+  }, [dialog]);
   useEffect(() => {
     let dead = false,
       close = () => {},
       requestId = 0;
+    const reconnect = () => refresh((v) => v + 1);
+    const offline = () => setStatus("Offline");
+    window.addEventListener("online", reconnect);
+    window.addEventListener("offline", offline);
     async function sync() {
       const id = ++requestId;
       const [
@@ -74,32 +83,49 @@ function App() {
       setBalls(tail.balls.filter((b: Ball) => b.seq <= m.seq));
       cursor.current = m.seq;
     }
-    sync()
-      .then(() => {
-        if (dead) return;
-        close = connect(
-          cursor.current,
-          (e) => {
-            if (e.type === "ball") {
-              cursor.current = Number(e.seq);
-              sync().catch(() => setStatus("Stale"));
-            }
-            if (e.type === "commentary")
-              setBalls((xs) =>
-                xs.map((b) => (b.seq === e.ballSeq ? { ...b, line: String(e.line) } : b)),
-              );
-            if (e.type === "chat")
-              chat((xs) => [...xs.filter((m) => m.id !== e.id), e as unknown as Talk].slice(-50));
-          },
-          setStatus,
-        );
-      })
-      .catch(() => setStatus("Offline"));
+    function start() {
+      sync()
+        .then(() => {
+          if (dead) return;
+          close = connect(
+            cursor.current,
+            (e) => {
+              if (dead) return;
+              if (e.type === "ball") {
+                const ball = e as unknown as Ball;
+                setBalls((xs) =>
+                  xs.some((x) => x.seq === ball.seq) ? xs : [...xs, ball].slice(-40),
+                );
+                cursor.current = ball.seq;
+                if (Date.now() - ball.at < 4000) sync().catch(() => setStatus("Stale"));
+              }
+              if (e.type === "commentary")
+                setBalls((xs) =>
+                  xs.map((b) => (b.seq === e.ballSeq ? { ...b, line: String(e.line) } : b)),
+                );
+              if (e.type === "chat")
+                chat((xs) => [...xs.filter((m) => m.id !== e.id), e as unknown as Talk].slice(-50));
+            },
+            setStatus,
+          );
+        })
+        .catch(() => {
+          if (!dead) {
+            setStatus("Offline");
+            retry = window.setTimeout(start, 4000);
+          }
+        });
+    }
+    let retry = 0;
+    start();
     const timer = setInterval(() => {
       if (!dead) sync().catch(() => setStatus("Offline"));
     }, 12000);
     return () => {
       dead = true;
+      clearTimeout(retry);
+      window.removeEventListener("online", reconnect);
+      window.removeEventListener("offline", offline);
       clearInterval(timer);
       close();
     };
@@ -506,8 +532,8 @@ function App() {
           </>
         )}
       </main>
-      {dialog && (
-        <div className="overlay">
+      <dialog ref={modal} aria-label="Account" onCancel={() => login(false)}>
+        {dialog && (
           <form onSubmit={submit}>
             <h2>{signup ? "Join the crowd" : "Sign in"}</h2>
             {signup && (
@@ -541,8 +567,8 @@ function App() {
               Close
             </button>
           </form>
-        </div>
-      )}
+        )}
+      </dialog>
     </div>
   );
 }
