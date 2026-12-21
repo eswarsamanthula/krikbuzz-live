@@ -32,3 +32,5 @@ Documentation • 62 practice answers and walkthrough, README, operational risks
 Verified origin/main 8ae1a625ae2b7665f0e3966abb00b031e70e1067 — docs: publish setup, data model, release gates and walkthrough practice.
 Final contract checks • concurrent pick and first delivery, typed Ask evidence and provider outage. See git log and GitHub Actions for the containing commit and verification.
 Release audit • fixed premature next-cycle picks, invalid over 21 ticket, stale standings and history, mobile score spacing and offline commentary status. 15 Vitest checks, 9 local browser cases and 3 controlled rollover cases passed.
+Verified origin/main 1e0c8b39597e5d826e7127320c1c1afaafb1af2c — fix: close completed match predictions and isolate cycle-specific scores.
+AI verification tooling • separate temporary test schema, at most eight explicitly enabled requests. A controlled pending promise verifies a stalled AI request does not block the next tick. No provider success inferred from the fixture.
