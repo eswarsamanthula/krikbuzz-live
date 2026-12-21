@@ -2,6 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { fail, user } from "./auth";
 import { type DB, tx } from "./db";
+import { room } from "./fixtures";
 import type { Generate } from "./llm";
 export function chat(
   api: FastifyInstance,
@@ -10,10 +11,11 @@ export function chat(
   broadcast: (e: unknown) => void,
 ) {
   const path = "/api/matches/:id/chat";
-  api.get(path, async () => ({
+  api.get(path, async (req) => ({
     messages: (
       await db.query(
-        "SELECT m.id,f.name,m.body AS text FROM chat m JOIN fans f ON f.id=m.fan ORDER BY m.id DESC LIMIT 50",
+        "SELECT m.id,f.name,m.body AS text FROM chat m JOIN fans f ON f.id=m.fan WHERE m.match=$1 ORDER BY m.id DESC LIMIT 50",
+        [room(req)],
       )
     ).rows.reverse(),
   }));
@@ -44,8 +46,12 @@ export function chat(
     if (verdict !== "allow" && !(verdict === "block" && criticism)) fail(422, "Message rejected");
     const {
       rows: [{ id }],
-    } = await db.query("INSERT INTO chat(fan,body) VALUES($1,$2) RETURNING id", [fan.id, text]);
-    const event = { type: "chat", id, name: fan.name, text };
+    } = await db.query("INSERT INTO chat(fan,body,match) VALUES($1,$2,$3) RETURNING id", [
+      fan.id,
+      text,
+      room(req),
+    ]);
+    const event = { type: "chat", matchId: room(req), id, name: fan.name, text };
     broadcast(event);
     return event;
   });

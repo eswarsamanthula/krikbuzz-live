@@ -5,6 +5,7 @@ import { auth } from "./auth";
 import { chat } from "./chat";
 import { config, migrate } from "./db";
 import { feed, simulator } from "./feed";
+import { fixtures } from "./fixtures";
 import { hub } from "./hub";
 import { provider } from "./llm";
 import { predictions } from "./picks";
@@ -18,6 +19,7 @@ if (
 )
   throw Error("Set exact HTTPS ORIGIN");
 await migrate(db);
+await fixtures(db);
 const api = app();
 feed(api, db);
 predictions(api, db);

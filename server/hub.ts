@@ -6,13 +6,14 @@ import { cursor, latest } from "./feed";
 export function hub(api: FastifyInstance, db: DB, origin: string) {
   const wss = new WebSocketServer({ noServer: true, maxPayload: 1024, perMessageDeflate: false });
   const alive = new WeakSet<WebSocket>();
+  const rooms = new WeakMap<WebSocket, string>();
   const offsets = new Map<WebSocket, number>();
   let busy = false;
   async function poll() {
     if (busy || !offsets.size) return;
     busy = true;
     try {
-      const batches = new Map<number, Promise<Ball[]>>();
+      const batches = new Map<string, Promise<Ball[]>>();
       await Promise.all(
         Array.from(offsets, async ([socket, last]) => {
           if (socket.readyState !== WebSocket.OPEN) return;
@@ -21,17 +22,19 @@ export function hub(api: FastifyInstance, db: DB, origin: string) {
             return;
           }
           if (socket.bufferedAmount > 128000) return;
-          if (!batches.has(last))
+          const id = rooms.get(socket);
+          const key = id + ":" + last;
+          if (!batches.has(key))
             batches.set(
-              last,
+              key,
               db
-                .query(
-                  "SELECT body FROM balls WHERE match='demo' AND seq>$1 ORDER BY seq LIMIT 64",
-                  [last],
-                )
+                .query("SELECT body FROM balls WHERE match=$2 AND seq>$1 ORDER BY seq LIMIT 64", [
+                  last,
+                  id,
+                ])
                 .then((r) => r.rows.map((row) => row.body)),
             );
-          for (const ball of (await batches.get(last)) ?? []) {
+          for (const ball of (await batches.get(key)) ?? []) {
             if (!offsets.has(socket)) break;
             if (ball.seq !== last + 1) {
               socket.close(1013);
@@ -63,18 +66,20 @@ export function hub(api: FastifyInstance, db: DB, origin: string) {
     socket.on("error", () => socket.destroy());
     try {
       const url = new URL(req.url ?? "/", "http://localhost");
+      const id = url.searchParams.get("matchId");
       const last = cursor.parse(url.searchParams.get("since") ?? 0);
       if (
         url.pathname !== "/ws" ||
-        url.searchParams.get("matchId") !== "demo" ||
+        !id ||
         (req.headers.origin && req.headers.origin !== origin) ||
         offsets.size >= 512 ||
-        last > (await latest(db)).seq
+        last > (await latest(db, id)).seq
       ) {
         socket.destroy();
         return;
       }
       wss.handleUpgrade(req, socket, head, (s) => {
+        rooms.set(s, id);
         offsets.set(s, last);
         alive.add(s);
         s.on("pong", () => alive.add(s));
@@ -96,6 +101,11 @@ export function hub(api: FastifyInstance, db: DB, origin: string) {
   return (event: unknown) => {
     const data = JSON.stringify(event);
     for (const s of offsets.keys())
-      if (s.readyState === WebSocket.OPEN && s.bufferedAmount < 128000) s.send(data);
+      if (
+        rooms.get(s) === ((event as { matchId?: string }).matchId ?? "demo") &&
+        s.readyState === WebSocket.OPEN &&
+        s.bufferedAmount < 128000
+      )
+        s.send(data);
   };
 }

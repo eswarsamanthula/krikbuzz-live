@@ -5,6 +5,7 @@ import { rate } from "../shared/engine";
 import { fail, user } from "./auth";
 import type { DB } from "./db";
 import { latest } from "./feed";
+import { room } from "./fixtures";
 import { aiEnabled, type Generate } from "./llm";
 export function facts(s: State) {
   const i = s.current;
@@ -14,7 +15,11 @@ export function facts(s: State) {
   const completed = Math.floor(i.legal / 6);
   const boundaries = i.bat.reduce((n, p) => n + p.fours + p.sixes, 0);
   return {
-    score: i.runs + " runs for " + i.wickets + " wickets.",
+    score:
+      i.runs +
+      (i.runs === 1 ? " run for " : " runs for ") +
+      i.wickets +
+      (i.wickets === 1 ? " wicket." : " wickets."),
     top_scorer: top
       ? i.bat
           .filter((p) => p.runs === top)
@@ -49,10 +54,13 @@ export function ask(api: FastifyInstance, db: DB, model: Generate) {
     { config: { rateLimit: { max: 15, timeWindow: 60000 } } },
     async (req) => {
       await user(req, db);
-      const { question } = z
-        .object({ question: z.string().trim().min(1).max(300) })
+      const { question, cycle } = z
+        .object({
+          cycle: z.number().int().positive().optional(),
+          question: z.string().trim().min(1).max(300),
+        })
         .parse(req.body);
-      const { state, seq } = await latest(db),
+      const { state, seq } = await latest(db, room(req), cycle),
         answers = facts(state);
       const key = await model(
         "intent",
@@ -91,7 +99,7 @@ export function choices(b: Ball) {
 export async function generate(db: DB, model: Generate, broadcast: (e: unknown) => void) {
   const job = (
     await db.query(
-      "UPDATE balls SET lease=now()+interval '30 seconds',tries=tries+1 WHERE (match,seq)=(SELECT match,seq FROM balls WHERE line IS NULL AND lease<=now() ORDER BY tries,seq DESC LIMIT 1 FOR UPDATE SKIP LOCKED) RETURNING body",
+      "UPDATE balls SET lease=now()+interval '30 seconds',tries=tries+1 WHERE (match,seq)=(SELECT match,seq FROM balls WHERE line IS NULL AND lease<=now() ORDER BY tries,(body->>'at')::bigint DESC,seq DESC LIMIT 1 FOR UPDATE SKIP LOCKED) RETURNING body,match",
     )
   ).rows[0];
   if (!job) return;
@@ -105,10 +113,10 @@ export async function generate(db: DB, model: Generate, broadcast: (e: unknown) 
   );
   if (!options.includes(line)) throw Error("Unverified line");
   const saved = await db.query(
-    "UPDATE balls SET line=$1,body=jsonb_set(body,'{line}',to_jsonb($1::text)) WHERE match='demo' AND seq=$2 AND line IS NULL",
-    [line, b.seq],
+    "UPDATE balls SET line=$1,body=jsonb_set(body,'{line}',to_jsonb($1::text)) WHERE match=$3 AND seq=$2 AND line IS NULL",
+    [line, b.seq, job.match],
   );
-  if (saved.rowCount) broadcast({ type: "commentary", ballSeq: b.seq, line });
+  if (saved.rowCount) broadcast({ type: "commentary", matchId: job.match, ballSeq: b.seq, line });
 }
 export function worker(db: DB, model: Generate, broadcast: (e: unknown) => void) {
   let busy = false;

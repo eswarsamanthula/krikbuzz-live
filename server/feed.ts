@@ -3,21 +3,35 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { type Ball, draw, initial, play, type Shot, type State } from "../shared/engine";
 import { type DB, tx } from "./db";
+import { room } from "./fixtures";
 import { aiEnabled } from "./llm";
 import { settle } from "./picks";
-export async function tick(db: DB, fixture?: Shot) {
+export async function tick(db: DB, fixture?: Shot, id = "demo") {
   return tx(db, async (c) => {
-    const row = (await c.query("SELECT * FROM matches WHERE id='demo' FOR UPDATE")).rows[0];
+    const row = (await c.query("SELECT * FROM matches WHERE id=$1 FOR UPDATE", [id])).rows[0];
+    if (!row || row.starts.getTime() > Date.now() || (!row.repeating && row.state?.result)) return;
     if (!fixture && row.due.getTime() > Date.now()) return;
-    const state: State = row.state ?? initial();
+    const state: State = row.state ? { ...row.state, sides: row.sides } : initial(1, row.sides);
     const { state: next, ball } = play(state, fixture ?? draw(randomInt(2147483647)));
-    const event: Ball = { ...ball, type: "ball", seq: Number(row.seq) + 1, at: Date.now() };
-    await c.query("INSERT INTO balls(match,seq,body) VALUES('demo',$1,$2)", [event.seq, event]);
+    const event: Ball = {
+      ...ball,
+      matchId: id,
+      type: "ball",
+      seq: Number(row.seq) + 1,
+      at: Date.now(),
+    };
+    await c.query("INSERT INTO balls(match,seq,body) VALUES($3,$1,$2)", [event.seq, event, id]);
     await c.query(
-      "UPDATE matches SET state=$1,seq=$2,due=clock_timestamp()+interval '2600 ms' WHERE id='demo'",
-      [next, event.seq],
+      "UPDATE matches SET state=$1,seq=$2,due=clock_timestamp()+($4::int * interval '1 millisecond') WHERE id=$3",
+      [next, event.seq, id, id === "demo" ? 2600 : 5200],
     );
     await settle(c, event, next);
+    if (next.result)
+      await c.query("INSERT INTO results VALUES($1,$2,now(),$3) ON CONFLICT DO NOTHING", [
+        id,
+        next.cycle,
+        next,
+      ]);
     return event;
   });
 }
@@ -42,22 +56,58 @@ export function simulator(db: DB) {
       busy = false;
     }
   }
+  let active = false;
+  const secondary = setInterval(async () => {
+    if (active) return;
+    active = true;
+    try {
+      const rows = await db.query(
+        "SELECT id FROM matches WHERE id<>'demo' AND starts<=now() AND due<=now() AND (repeating OR coalesce(state->>'result','')='') ORDER BY starts LIMIT 2",
+      );
+      for (const r of rows.rows) await tick(db, undefined, r.id);
+    } catch {
+      errors++;
+    } finally {
+      active = false;
+    }
+  }, 350);
   void run();
   const timer = setInterval(run, 100);
   return {
-    stop: () => clearInterval(timer),
+    stop: () => {
+      clearInterval(timer);
+      clearInterval(secondary);
+    },
     metrics: () => ({ last, max, errors, stalled: Date.now() - last > 3000 }),
   };
 }
 export const cursor = z.coerce.number().int().min(0).max(Number.MAX_SAFE_INTEGER).default(0);
-export async function latest(db: DB) {
+export async function latest(db: DB, id = "demo", cycle?: number) {
   const {
     rows: [row],
-  } = await db.query("SELECT * FROM matches WHERE id='demo'");
+  } = cycle
+    ? await db.query(
+        "SELECT m.id,m.starts,m.sides,false AS repeating,r.state,(SELECT max(seq) FROM balls WHERE match=$1 AND (body->>'cycle')::int=$2) AS seq FROM matches m JOIN results r ON m.id=r.match WHERE m.id=$1 AND r.cycle=$2",
+        [id, cycle],
+      )
+    : await db.query("SELECT * FROM matches WHERE id=$1", [id]);
+  if (!row) throw Object.assign(Error("Unknown match"), { statusCode: 404 });
+  return snapshot(row);
+}
+function snapshot(row: {
+  id: string;
+  starts: Date;
+  sides: number[];
+  state: State | null;
+  seq: string;
+  repeating: boolean;
+}) {
   return {
-    id: "demo",
+    id: row.id,
+    starts: row.starts.getTime(),
+    repeating: row.repeating,
     seq: Number(row.seq),
-    state: (row.state ?? initial()) as State,
+    state: row.state ? { ...row.state, sides: row.sides } : initial(1, row.sides),
     simulated: true,
     commentaryEnabled: aiEnabled(),
   };
@@ -65,17 +115,47 @@ export async function latest(db: DB) {
 export function feed(api: FastifyInstance, db: DB) {
   api.addHook("onRequest", async (req) => {
     const { id } = (req.params as { id?: string }) ?? {};
-    if (id && id !== "demo") throw Object.assign(Error("Unknown match"), { statusCode: 404 });
+    if (
+      id &&
+      id !== "demo" &&
+      !(await db.query("SELECT 1 FROM matches WHERE id=$1", [id])).rowCount
+    )
+      throw Object.assign(Error("Unknown match"), { statusCode: 404 });
   });
-  api.get("/api/matches", async () => ({ matches: [await latest(db)] }));
+  api.get("/api/matches", async () => ({
+    matches: (await db.query("SELECT * FROM matches ORDER BY id='demo' DESC,starts")).rows.map(
+      snapshot,
+    ),
+  }));
+  api.get("/api/results", async () => ({
+    results: (
+      await db.query(
+        "SELECT r.match,r.cycle,r.ended,r.state,m.sides FROM results r JOIN matches m ON m.id=r.match ORDER BY ended DESC LIMIT 100",
+      )
+    ).rows,
+  }));
+  api.get("/api/matches/:id", async (req) =>
+    latest(
+      db,
+      room(req),
+      z.object({ cycle: z.coerce.number().int().positive().optional() }).parse(req.query).cycle,
+    ),
+  );
   api.get("/api/matches/:id/balls", async (req) => {
-    const { since, tail } = z
-      .object({ since: cursor, tail: z.coerce.number().int().min(1).max(100).optional() })
+    const { since, tail, cycle } = z
+      .object({
+        cycle: z.coerce.number().int().positive().optional(),
+        since: cursor,
+        tail: z.coerce.number().int().min(1).max(100).optional(),
+      })
       .parse(req.query);
-    const start = tail ? Math.max(since, (await latest(db)).seq - tail) : since;
+    const start = tail ? Math.max(since, (await latest(db, room(req))).seq - tail) : since;
     return {
       balls: (
-        await db.query("SELECT body FROM balls WHERE match='demo' AND seq>$1 ORDER BY seq", [start])
+        await db.query(
+          "SELECT body FROM balls WHERE match=$2 AND seq>$1 AND ($3::int IS NULL OR (body->>'cycle')::int=$3) ORDER BY seq",
+          [start, room(req), cycle ?? null],
+        )
       ).rows.map((r) => r.body),
     };
   });

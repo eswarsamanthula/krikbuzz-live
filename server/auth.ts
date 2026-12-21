@@ -4,6 +4,7 @@ import rateLimit from "@fastify/rate-limit";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
 import type { DB } from "./db";
+import { room } from "./fixtures";
 export function fail(statusCode: number, message: string): never {
   throw Object.assign(Error(message), { statusCode });
 }
@@ -58,7 +59,7 @@ export function auth(api: FastifyInstance, db: DB, secret: string) {
     }
     api.post("/api/matches/:id/simulate", async (req) => {
       if ((await user(req, db)).role !== "admin") fail(403, "Admin only");
-      await db.query("UPDATE matches SET due=least(due,now()) WHERE id='demo'");
+      await db.query("UPDATE matches SET due=least(due,now()) WHERE id=$1", [room(req)]);
       return { running: true };
     });
   });
