@@ -1,12 +1,13 @@
 import { Activity, ArrowRight, Moon, Radio, Sun } from "lucide-react";
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { type Ball, notation, rate, ready, type State, teams } from "../shared/engine";
+import { type Ball, teams as clubs, notation, rate, ready, type State } from "../shared/engine";
+import { Analysis, Info } from "./analysis";
 import { connect } from "./connect";
+import { Directory, type Game, pages, slug } from "./league";
 import "./style.css";
 
-const base = "/api/matches/demo/";
-const tabs = ["Commentary", "Scorecard", "Predict", "Standings", "Chat", "Ask"];
+const tabs = ["Commentary", "Scorecard", "Predict", "Standings", "Chat", "Ask", "Analysis", "Info"];
 type Session = { token: string; user: { role: string; name: string } };
 type Talk = { name: string; text: string; id: string };
 type PickRow = {
@@ -17,7 +18,7 @@ type PickRow = {
   status: string;
   points: number;
 };
-async function request(path: string, token = "", payload?: unknown) {
+async function send(base: string, path: string, token = "", payload?: unknown) {
   const r = await fetch(path.startsWith("/") ? path : base + path, {
     method: payload ? "POST" : "GET",
     headers: {
@@ -40,12 +41,56 @@ const mark = (b: Ball) =>
       ? { wide: "Wd", noBall: "Nb", bye: "B", legBye: "Lb" }[b.extra]
       : b.runs || "•";
 function App() {
-  const [session, setSession] = useState<Session>(),
-    [state, setState] = useState<State>(),
+  const [route, go] = useState(location.hash),
+    [session, setSession] = useState<Session>(),
+    [dark, toggle] = useState(false);
+  useEffect(() => {
+    const navigate = () => {
+      go(location.hash);
+      window.scrollTo(0, 0);
+    };
+    window.addEventListener("hashchange", navigate);
+    return () => window.removeEventListener("hashchange", navigate);
+  }, []);
+  return (
+    <Screen
+      key={route}
+      route={route}
+      session={session}
+      setSession={setSession}
+      dark={dark}
+      toggle={toggle}
+    />
+  );
+}
+function Screen({
+  route,
+  session,
+  setSession,
+  dark,
+  toggle,
+}: {
+  route: string;
+  session?: Session;
+  setSession: (s?: Session) => void;
+  dark: boolean;
+  toggle: (v: boolean) => void;
+}) {
+  const [, page = "home", room = "", round] = route.split("/");
+  const match = page === "match" && /^[a-z]+$/.test(room);
+  const archive = round ? Number(round) : undefined;
+  const [starts, startAt] = useState(0),
+    [fixed, freeze] = useState(false);
+  const upcoming = starts > Date.now();
+  const request = useCallback(
+    (path: string, token = "", payload?: unknown) =>
+      send("/api/matches/" + room + "/", path, token, payload),
+    [room],
+  );
+  const [state, setState] = useState<State>(),
     [balls, setBalls] = useState<Ball[]>([]),
     [tab, select] = useState(0),
     [status, setStatus] = useState("Connecting"),
-    [dark, toggle] = useState(false),
     [dialog, login] = useState(false),
     [signup, join] = useState(false),
     [error, warn] = useState(""),
@@ -64,6 +109,7 @@ function App() {
     else modal.current?.close();
   }, [dialog]);
   useEffect(() => {
+    if (!match) return;
     let dead = false,
       close = () => {},
       requestId = 0;
@@ -73,30 +119,32 @@ function App() {
     window.addEventListener("offline", offline);
     async function sync() {
       const id = ++requestId;
-      const [
-        {
-          matches: [m],
-        },
-        tail,
-      ] = await Promise.all([request("/api/matches"), request("balls?tail=40")]);
+      const m: Game = await request("/api/matches/" + room + (archive ? "?cycle=" + archive : ""));
+      const tail = await request("balls?cycle=" + m.state.cycle);
       if (dead || id !== requestId || m.seq < cursor.current) return;
+      startAt(m.starts);
+      freeze(!m.repeating && !!m.state.result);
+      if (!m.repeating && m.state.result) setStatus("Completed");
+      else if (m.starts > Date.now()) setStatus("Upcoming");
       setEnabled(m.commentaryEnabled);
       setState(m.state);
       setBalls(tail.balls.filter((b: Ball) => b.seq <= m.seq));
       cursor.current = m.seq;
+      return m;
     }
     function start() {
       sync()
-        .then(() => {
-          if (dead) return;
+        .then((m) => {
+          if (dead || !m || archive || (!m.repeating && m.state.result)) return;
           close = connect(
+            room,
             cursor.current,
             (e) => {
               if (dead) return;
               if (e.type === "ball") {
                 const ball = e as unknown as Ball;
                 setBalls((xs) =>
-                  xs.some((x) => x.seq === ball.seq) ? xs : [...xs, ball].slice(-40),
+                  xs.some((x) => x.seq === ball.seq) ? xs : [...xs, ball].slice(-500),
                 );
                 cursor.current = ball.seq;
                 if (Date.now() - ball.at < 4000) sync().catch(() => setStatus("Stale"));
@@ -108,7 +156,11 @@ function App() {
               if (e.type === "chat")
                 chat((xs) => [...xs.filter((m) => m.id !== e.id), e as unknown as Talk].slice(-50));
             },
-            setStatus,
+            (label) => {
+              if (!m.repeating && m.state.result) setStatus("Completed");
+              else if (m.starts > Date.now()) setStatus("Upcoming");
+              else setStatus(label);
+            },
           );
         })
         .catch(() => {
@@ -131,10 +183,11 @@ function App() {
       clearInterval(timer);
       close();
     };
-  }, [version]);
+  }, [version, request, match, room, archive]);
   useEffect(() => {
+    if (!match) return;
     let valid = true;
-    request("leaderboard")
+    request("leaderboard" + (archive ? "?cycle=" + archive : ""))
       .then((x) => {
         if (valid) rank(x.leaderboard);
       })
@@ -154,7 +207,7 @@ function App() {
     return () => {
       valid = false;
     };
-  }, [tab, token, balls.at(-1)?.seq]);
+  }, [tab, token, balls.at(-1)?.seq, request, match, archive]);
   async function act(fn: () => Promise<void>) {
     wait(true);
     warn("");
@@ -179,14 +232,16 @@ function App() {
         setSession(await request("/api/auth/" + (signup ? "signup" : "login"), "", data));
         login(false);
       } else if (tab === 4) {
-        await request("chat", token, data);
+        const message = await request("chat", token, data);
+        chat((xs) => [...xs.filter((m) => m.id !== message.id), message].slice(-50));
         form.reset();
       } else {
-        const x = await request("ask", token, data);
+        const x = await request("ask", token, { ...data, cycle: archive });
         reply(x.answer + " · Innings " + x.innings + " / ball #" + x.seq);
       }
     });
   }
+  const teams = (state?.sides ?? [0, 1]).map((id) => clubs[id]);
   const i = state?.current,
     next = state && !state.result ? ready(state) : undefined,
     n = next?.current;
@@ -210,64 +265,72 @@ function App() {
       Sign in <ArrowRight size={16} />
     </button>
   );
-  const predictor =
-    state?.result || over > 20 ? (
-      <section className="ticket" role="status">
-        <small>PREDICTIONS CLOSED</small>
-        <h2>{state?.result || "Final over"}</h2>
-        <p>
-          {state?.result
-            ? "The next match starts shortly."
-            : "Picks close when the last over begins."}
-        </p>
-      </section>
-    ) : (
-      <section className="ticket">
-        <small>THE OVER TICKET</small>
-        <h2>
-          Over {over} · {teams[(n?.innings ?? 1) - 1]}
-        </h2>
-        <p>
-          {ticket
-            ? "Locked in · " + ticket.bucket + " runs"
-            : over > 20
-              ? "Next innings opens shortly"
-              : "How many runs? Exact +10 · Adjacent +3"}
-        </p>
-        <div className="flex gap-2">
-          {["0-5", "6-10", "11+"].map((bucket) => (
-            <button
-              className={ticket?.bucket === bucket ? "selected" : ""}
-              type="button"
-              key={bucket}
-              disabled={pending || !!ticket || over > 20 || status !== "Live"}
-              onClick={() => {
-                if (!token) return login(true);
-                void act(async () => {
-                  const pick = await request("predictions", token, {
-                    cycle: next?.cycle,
-                    innings: n?.innings,
-                    over,
-                    bucket,
-                  });
-                  save((xs) => [pick, ...xs]);
+  const predictor = upcoming ? (
+    <section className="ticket">
+      <h2>Scheduled</h2>
+      <p>{new Date(starts).toLocaleString()} · Predictions open at play.</p>
+    </section>
+  ) : state?.result || over > 20 ? (
+    <section className="ticket" role="status">
+      <small>PREDICTIONS CLOSED</small>
+      <h2>{state?.result || "Final over"}</h2>
+      <p>
+        {state?.result
+          ? fixed
+            ? "This match is complete."
+            : "The next match starts shortly."
+          : "Picks close when the last over begins."}
+      </p>
+    </section>
+  ) : (
+    <section className="ticket">
+      <small>THE OVER TICKET</small>
+      <h2>
+        Over {over} · {teams[(n?.innings ?? 1) - 1]}
+      </h2>
+      <p>
+        {ticket
+          ? "Locked in · " + ticket.bucket + " runs"
+          : over > 20
+            ? "Next innings opens shortly"
+            : "How many runs? Exact +10 · Adjacent +3"}
+      </p>
+      <div className="flex gap-2">
+        {["0-5", "6-10", "11+"].map((bucket) => (
+          <button
+            className={ticket?.bucket === bucket ? "selected" : ""}
+            type="button"
+            key={bucket}
+            disabled={pending || !!ticket || over > 20 || status !== "Live"}
+            onClick={() => {
+              if (!token) return login(true);
+              void act(async () => {
+                const pick = await request("predictions", token, {
+                  cycle: next?.cycle,
+                  innings: n?.innings,
+                  over,
+                  bucket,
                 });
-              }}
-            >
-              {bucket}
-            </button>
-          ))}
-        </div>
-      </section>
-    );
+                save((xs) => [pick, ...xs]);
+              });
+            }}
+          >
+            {bucket}
+          </button>
+        ))}
+      </div>
+    </section>
+  );
   return (
     <div className={dark ? "page dark" : "page"}>
       <header>
-        <div className="wrap flex items-center gap-3">
-          <strong>
-            <Activity aria-hidden />
-            Krikbuzz
-          </strong>
+        <div className="masthead wrap flex items-center gap-3">
+          <a href="#/home">
+            <strong>
+              <Activity aria-hidden />
+              Krikbuzz
+            </strong>
+          </a>
           <small className="hidden sm:block">MATCH CENTRE</small>
           <button
             type="button"
@@ -292,301 +355,372 @@ function App() {
             signin
           )}
         </div>
+        <nav className="global wrap" aria-label="League">
+          {pages.map((name) => (
+            <a
+              key={name}
+              href={"#/" + slug(name)}
+              aria-current={slug(name) === page ? "page" : undefined}
+            >
+              {name}
+            </a>
+          ))}
+        </nav>
       </header>
-      <main className="wrap">
-        <div className="meta">
-          <small>SIMULATED T20 · MATCH {state?.cycle ?? "—"}</small>
-          <button type="button" onClick={() => refresh((v) => v + 1)}>
-            <Radio size={16} aria-hidden="true" />
-            <span aria-live="polite">{status}</span>
-          </button>
-        </div>
-        {!state || !i ? (
-          <p role="status">
-            {status === "Offline"
-              ? "Feed unavailable. Retry using the connection button."
-              : "Opening the scorebook…"}
-          </p>
-        ) : (
-          <>
-            {status !== "Live" && (
-              <p role="status">Last saved score · waiting for a live delivery</p>
-            )}
-            <section className="score">
-              <div>
-                <small>{state.result ? "FULL TIME" : "INNINGS " + i.innings + " / 2"}</small>
-                <h1>
-                  {teams[i.innings - 1]} <span>vs {teams[2 - i.innings]}</span>
-                </h1>
-                <div className="digits" aria-live="polite">
-                  {i.runs}
-                  <em>/{i.wickets}</em>{" "}
-                  <b>
-                    {notation(i.legal)} <small>OV</small>
-                  </b>
-                </div>
-                <div className="rates">
-                  <span>
-                    CRR <b>{rate(i.runs, i.legal)}</b>
-                  </span>
-                  {target > 0 && (
-                    <>
-                      <span>
-                        Target <b>{target}</b>
-                      </span>
-                      <span>
-                        RRR <b>{state.result ? "—" : rate(target - i.runs, 120 - i.legal)}</b>
-                      </span>
-                    </>
-                  )}
-                </div>
-              </div>
-              <div className="crease">
-                <small>
-                  {state.result ||
-                    (i.wickets === 10 || i.legal === 120
-                      ? "Innings complete"
-                      : target
-                        ? "Need " + (target - i.runs) + " off " + (120 - i.legal)
-                        : "AT THE CREASE")}
-                </small>
-                {state.result && state.first ? (
-                  <>
-                    <div>
-                      {teams[0]}
-                      <b>
-                        {state.first.runs}/{state.first.wickets} ({notation(state.first.legal)})
-                      </b>
-                    </div>
-                    <div>
-                      {teams[1]}
-                      <b>
-                        {i.runs}/{i.wickets} ({notation(i.legal)})
-                      </b>
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    {[i.strike, i.other].map((k) => (
-                      <div key={k}>
-                        {i.bat[k].name} {k === i.strike ? "*" : ""}
-                        <b>
-                          {i.bat[k].runs} ({i.bat[k].balls})
-                        </b>
-                      </div>
-                    ))}
-                    <div>
-                      Bowling <b>{recent.at(-1)?.bowler ?? i.bowl[0].name}</b>
-                    </div>
-                  </>
-                )}
-              </div>
-            </section>
-            <div className="strip">
-              <small>OVER {i.overs.length || 1}</small>
-              {recent.map((b) => (
-                <span key={b.seq} className={b.wicket ? "out" : b.runs >= 4 ? "hit" : ""}>
-                  {mark(b)}
-                </span>
-              ))}
-              <b>
-                {i.overs.at(-1) ?? 0} {i.overs.at(-1) === 1 ? "run" : "runs"}
-              </b>
+      {!match ? (
+        <Directory page={page} session={session} signin={signin} />
+      ) : (
+        <>
+          <main className="wrap">
+            <div className="meta">
+              <small>
+                SIMULATED T20 · MATCH {state?.cycle ?? "—"} · {room.toUpperCase()}
+              </small>
+              <button type="button" onClick={() => refresh((v) => v + 1)}>
+                <Radio size={16} aria-hidden="true" />
+                <span aria-live="polite">{status}</span>
+              </button>
             </div>
-            <nav aria-label="Match centre">
-              {tabs.map((t, k) => (
-                <button type="button" key={t} aria-pressed={tab === k} onClick={() => change(k)}>
-                  {t}
-                </button>
-              ))}
-            </nav>
-            {error && !dialog && <p role="alert">{error}</p>}
-            <div className="columns">
-              <article>
-                <h2>{tabs[tab]}</h2>
-                {!enabled && [0, 4, 5].includes(tab) && (
-                  <p role="status">AI is offline. Scores and predictions still work.</p>
+            {!state || !i ? (
+              <p role="status">
+                {status === "Offline"
+                  ? "Feed unavailable. Retry using the connection button."
+                  : "Opening the scorebook…"}
+              </p>
+            ) : (
+              <>
+                {!fixed && !upcoming && status !== "Live" && (
+                  <p role="status">Last saved score · waiting for a live delivery</p>
                 )}
-                {tab === 0 && (
-                  <>
-                    {!balls.some((b) => b.cycle === state.cycle) && (
-                      <p>Waiting for the first ball.</p>
-                    )}
-                    {balls
-                      .filter((b) => b.cycle === state.cycle)
-                      .slice()
-                      .reverse()
-                      .map((b) => (
-                        <div key={b.seq} className="entry">
-                          <small>{b.overs}</small>
-                          <span className={b.wicket ? "out" : b.runs >= 4 ? "hit" : ""}>
-                            {mark(b)}
-                          </span>
-                          <div>
-                            <b>
-                              {b.bowler} to {b.batter}
-                            </b>
-                            <p>
-                              {b.line ??
-                                (b.wicket ? "Wicket" : b.runs === 1 ? "1 run" : b.runs + " runs")}
-                              {b.line && <small className="byline">AI</small>}
-                              {!b.line &&
-                                enabled &&
-                                Date.now() - b.at >= 12000 &&
-                                " · Commentary delayed"}
-                            </p>
-                          </div>
+                {upcoming && <p>Scheduled · {new Date(starts).toLocaleString()}</p>}
+                <section className="score">
+                  <div>
+                    <small>
+                      {upcoming
+                        ? "UPCOMING"
+                        : state.result
+                          ? "FULL TIME"
+                          : "INNINGS " + i.innings + " / 2"}
+                    </small>
+                    <h1>
+                      {teams[i.innings - 1]} <span>vs {teams[2 - i.innings]}</span>
+                    </h1>
+                    {upcoming ? (
+                      <h2>
+                        {new Date(starts).toLocaleTimeString("en-GB", {
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
+                      </h2>
+                    ) : (
+                      <>
+                        <div className="digits" aria-live="polite">
+                          {i.runs}
+                          <em>/{i.wickets}</em>{" "}
+                          <b>
+                            {notation(i.legal)} <small>OV</small>
+                          </b>
                         </div>
-                      ))}
-                  </>
-                )}
-                {tab === 1 &&
-                  [i, ...(state.first ? [state.first] : [])].map((x) => (
-                    <section key={x.innings}>
-                      <h3 className="innings-title">
-                        {teams[x.innings - 1]} · {x.runs}/{x.wickets}
-                      </h3>
-                      <table>
-                        <thead>
-                          <tr>
-                            <th>Batting</th>
-                            <th>R</th>
-                            <th>B</th>
-                            <th>4s</th>
-                            <th>6s</th>
-                            <th title="Strike rate">SR</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {x.bat.map((p) => (
-                            <tr key={p.name}>
-                              <td>
-                                {p.name}
-                                {p.out ? " · out" : ""}
-                              </td>
-                              <td>{p.runs}</td>
-                              <td>{p.balls}</td>
-                              <td>{p.fours}</td>
-                              <td>{p.sixes}</td>
-                              <td>{p.balls ? ((100 * p.runs) / p.balls).toFixed(1) : "—"}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                      <table>
-                        <thead>
-                          <tr>
-                            <th>Bowling</th>
-                            <th>O</th>
-                            <th>R</th>
-                            <th>W</th>
-                            <th title="Economy rate">Econ</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {x.bowl.map((p) => (
-                            <tr key={p.name}>
-                              <td>{p.name}</td>
-                              <td>{notation(p.balls)}</td>
-                              <td>{p.runs}</td>
-                              <td>{p.wickets}</td>
-                              <td>{p.balls ? rate(p.runs, p.balls) : "—"}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </section>
-                  ))}
-                {tab === 2 && (
-                  <>
-                    {predictor}
-                    {picks
-                      .filter(
-                        (p) => p.cycle === state.cycle && (!state.result || p.status !== "open"),
-                      )
-                      .map((p) => (
-                        <p key={[p.cycle, p.innings, p.ordinal].join("-")}>
-                          Match {p.cycle} · Innings {p.innings} · Over {p.ordinal} · {p.bucket} ·{" "}
-                          {p.status} {p.points}
-                        </p>
-                      ))}
-                  </>
-                )}
-                {tab === 3 &&
-                  (ranks.length && ranks[0].cycle === state.cycle ? (
-                    ranks.map((r, k) => (
-                      <p key={r.id}>
-                        {k + 1}. {r.name} · {r.points} pts
-                      </p>
-                    ))
-                  ) : (
-                    <p>Standings appear after the first pick settles.</p>
-                  ))}
-                {tab >= 4 && (
-                  <>
-                    {token ? (
-                      <form key={tab} onSubmit={submit}>
-                        <label>
-                          {tab === 4 ? "Message" : "Ask about this innings"}
-                          <input
-                            name={tab === 4 ? "text" : "question"}
-                            required
-                            maxLength={300}
-                            placeholder={
-                              tab === 4 ? "Join the conversation" : "Who is the top scorer?"
-                            }
-                          />
-                        </label>
-                        <button className="action" disabled={pending} type="submit">
-                          {pending ? "Checking…" : "Send"}
-                        </button>
-                      </form>
-                    ) : (
-                      signin
+                        <div className="rates">
+                          <span>
+                            CRR <b>{rate(i.runs, i.legal)}</b>
+                          </span>
+                          {target > 0 && (
+                            <>
+                              <span>
+                                Target <b>{target}</b>
+                              </span>
+                              <span>
+                                RRR{" "}
+                                <b>{state.result ? "—" : rate(target - i.runs, 120 - i.legal)}</b>
+                              </span>
+                            </>
+                          )}
+                        </div>
+                      </>
                     )}
-                    {tab === 4 ? (
-                      talk.length ? (
-                        talk
-                          .slice()
-                          .reverse()
-                          .map((m) => (
-                            <p key={m.id}>
-                              <b>{m.name}</b> {m.text}
-                            </p>
-                          ))
-                      ) : (
-                        <p>No messages yet.</p>
-                      )
+                  </div>
+                  <div className="crease">
+                    {upcoming ? (
+                      <>
+                        <small>MATCH PREVIEW</small>
+                        <div>{teams[0]} bat first</div>
+                        <div>20 overs per side</div>
+                      </>
                     ) : (
-                      <p aria-live="polite">{answer}</p>
+                      <>
+                        <small>
+                          {state.result ||
+                            (i.wickets === 10 || i.legal === 120
+                              ? "Innings complete"
+                              : target
+                                ? "Need " + (target - i.runs) + " off " + (120 - i.legal)
+                                : "AT THE CREASE")}
+                        </small>
+                        {state.result && state.first ? (
+                          <>
+                            <div>
+                              {teams[0]}
+                              <b>
+                                {state.first.runs}/{state.first.wickets} (
+                                {notation(state.first.legal)})
+                              </b>
+                            </div>
+                            <div>
+                              {teams[1]}
+                              <b>
+                                {i.runs}/{i.wickets} ({notation(i.legal)})
+                              </b>
+                            </div>
+                          </>
+                        ) : (
+                          <>
+                            {[i.strike, i.other].map((k) => (
+                              <div key={k}>
+                                {i.bat[k].name} {k === i.strike ? "*" : ""}
+                                <b>
+                                  {i.bat[k].runs} ({i.bat[k].balls})
+                                </b>
+                              </div>
+                            ))}
+                            <div>
+                              Bowling <b>{recent.at(-1)?.bowler ?? i.bowl[0].name}</b>
+                            </div>
+                          </>
+                        )}
+                      </>
                     )}
-                  </>
+                  </div>
+                </section>
+                {!upcoming && (
+                  <div className="strip">
+                    <small>OVER {i.overs.length || 1}</small>
+                    {recent.map((b) => (
+                      <span key={b.seq} className={b.wicket ? "out" : b.runs >= 4 ? "hit" : ""}>
+                        {mark(b)}
+                      </span>
+                    ))}
+                    <b>
+                      {i.overs.at(-1) ?? 0} {i.overs.at(-1) === 1 ? "run" : "runs"}
+                    </b>
+                  </div>
                 )}
-              </article>
-              <aside>
-                {tab !== 2 && predictor}
-                <section>
-                  <small>IN THE BOOK</small>
-                  <h2>Match notes</h2>
-                  <p>Simulated teams and deliveries. No real fixtures or money involved.</p>
-                  {session?.user.role === "admin" && (
+                <nav aria-label="Match centre">
+                  {tabs.map((t, k) => (
                     <button
                       type="button"
-                      onClick={() =>
-                        act(async () => {
-                          await request("simulate", token, {});
-                        })
-                      }
+                      key={t}
+                      aria-pressed={tab === k}
+                      onClick={() => change(k)}
                     >
-                      Advance simulator
+                      {t}
                     </button>
-                  )}
-                </section>
-              </aside>
-            </div>
-          </>
-        )}
-      </main>
+                  ))}
+                </nav>
+                {error && !dialog && <p role="alert">{error}</p>}
+                <div className="columns">
+                  <article>
+                    <h2>{tabs[tab]}</h2>
+                    {tab === 4 && <p>Fan chat · {room} · Shared across rounds</p>}
+                    {!enabled && [0, 4, 5].includes(tab) && (
+                      <p role="status">AI is offline. Scores and predictions still work.</p>
+                    )}
+                    {tab === 0 && (
+                      <>
+                        {!balls.some((b) => b.cycle === state.cycle) && (
+                          <p>
+                            {upcoming
+                              ? "Open Info to see both lineups."
+                              : "Waiting for the first ball."}
+                          </p>
+                        )}
+                        {balls
+                          .filter((b) => b.cycle === state.cycle)
+                          .slice()
+                          .reverse()
+                          .map((b) => (
+                            <div key={b.seq} className="entry">
+                              <small>
+                                {b.innings} · {b.overs}
+                              </small>
+                              <span className={b.wicket ? "out" : b.runs >= 4 ? "hit" : ""}>
+                                {mark(b)}
+                              </span>
+                              <div>
+                                <b>
+                                  {b.bowler} to {b.batter}
+                                </b>
+                                <p>
+                                  {b.line ??
+                                    (b.wicket
+                                      ? "Wicket"
+                                      : b.runs === 1
+                                        ? "1 run"
+                                        : b.runs + " runs")}
+                                  {b.line && <small className="byline">AI</small>}
+                                  {!b.line &&
+                                    !fixed &&
+                                    enabled &&
+                                    Date.now() - b.at >= 12000 &&
+                                    " · Commentary delayed"}
+                                </p>
+                              </div>
+                            </div>
+                          ))}
+                      </>
+                    )}
+                    {tab === 1 &&
+                      [i, ...(state.first ? [state.first] : [])].map((x) => (
+                        <section key={x.innings}>
+                          <h3 className="innings-title">
+                            {teams[x.innings - 1]} · {x.runs}/{x.wickets}
+                          </h3>
+                          <table>
+                            <thead>
+                              <tr>
+                                <th>Batting</th>
+                                <th>R</th>
+                                <th>B</th>
+                                <th>4s</th>
+                                <th>6s</th>
+                                <th title="Strike rate">SR</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {x.bat.map((p) => (
+                                <tr key={p.name}>
+                                  <td>
+                                    {p.name}
+                                    {p.out ? " · out" : ""}
+                                  </td>
+                                  <td>{p.runs}</td>
+                                  <td>{p.balls}</td>
+                                  <td>{p.fours}</td>
+                                  <td>{p.sixes}</td>
+                                  <td>{p.balls ? ((100 * p.runs) / p.balls).toFixed(1) : "—"}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                          <table>
+                            <thead>
+                              <tr>
+                                <th>Bowling</th>
+                                <th>O</th>
+                                <th>R</th>
+                                <th>W</th>
+                                <th title="Economy rate">Econ</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {x.bowl.map((p) => (
+                                <tr key={p.name}>
+                                  <td>{p.name}</td>
+                                  <td>{notation(p.balls)}</td>
+                                  <td>{p.runs}</td>
+                                  <td>{p.wickets}</td>
+                                  <td>{p.balls ? rate(p.runs, p.balls) : "—"}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </section>
+                      ))}
+                    {tab === 2 && (
+                      <>
+                        {predictor}
+                        {picks
+                          .filter(
+                            (p) =>
+                              p.cycle === state.cycle && (!state.result || p.status !== "open"),
+                          )
+                          .map((p) => (
+                            <p key={[p.cycle, p.innings, p.ordinal].join("-")}>
+                              Match {p.cycle} · Innings {p.innings} · Over {p.ordinal} · {p.bucket}{" "}
+                              · {p.status} {p.points}
+                            </p>
+                          ))}
+                      </>
+                    )}
+                    {tab === 3 &&
+                      (ranks.length && ranks[0].cycle === state.cycle ? (
+                        ranks.map((r, k) => (
+                          <p key={r.id}>
+                            {k + 1}. {r.name} · {r.points} pts
+                          </p>
+                        ))
+                      ) : (
+                        <p>Standings appear after the first pick settles.</p>
+                      ))}
+                    {tab === 6 && <Analysis balls={balls} state={state} />}
+                    {tab === 7 && <Info state={state} starts={starts} />}
+                    {(tab === 4 || tab === 5) && (
+                      <>
+                        {token ? (
+                          <form key={tab} onSubmit={submit}>
+                            <label>
+                              {tab === 4 ? "Message" : "Ask about this innings"}
+                              <input
+                                name={tab === 4 ? "text" : "question"}
+                                required
+                                maxLength={300}
+                                placeholder={
+                                  tab === 4 ? "Join the conversation" : "Who is the top scorer?"
+                                }
+                              />
+                            </label>
+                            <button className="action" disabled={pending} type="submit">
+                              {pending ? "Checking…" : "Send"}
+                            </button>
+                          </form>
+                        ) : (
+                          signin
+                        )}
+                        {tab === 4 ? (
+                          talk.length ? (
+                            talk
+                              .slice()
+                              .reverse()
+                              .map((m) => (
+                                <p key={m.id}>
+                                  <b>{m.name}</b> {m.text}
+                                </p>
+                              ))
+                          ) : (
+                            <p>No messages yet.</p>
+                          )
+                        ) : (
+                          <p aria-live="polite">{answer}</p>
+                        )}
+                      </>
+                    )}
+                  </article>
+                  <aside>
+                    {tab !== 2 && predictor}
+                    <section>
+                      <small>IN THE BOOK</small>
+                      <h2>Match notes</h2>
+                      <p>Simulated teams and deliveries. No real fixtures or money involved.</p>
+                      {!fixed && !upcoming && session?.user.role === "admin" && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            act(async () => {
+                              await request("simulate", token, {});
+                            })
+                          }
+                        >
+                          Advance simulator
+                        </button>
+                      )}
+                    </section>
+                  </aside>
+                </div>
+              </>
+            )}
+          </main>
+        </>
+      )}
       <dialog ref={modal} aria-label="Account" onCancel={() => login(false)}>
         {dialog && (
           <form onSubmit={submit}>

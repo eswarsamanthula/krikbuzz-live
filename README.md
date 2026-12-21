@@ -1,9 +1,13 @@
 # Krikbuzz Live
-A mobile-first match centre for a continuous fictional T20 simulation. Follow deliveries, catch up after losing connectivity and play points-only next-over predictions.
+A mobile-first league of fictional T20 matches with a searchable fixture calendar, live rooms, archived results, team and player statistics, standings and fan accounts. Follow deliveries, catch up after losing connectivity and play points-only next-over predictions.
 
 **Local build available. Public URL pending.** Local AI runs with llama.cpp. See [local inference](docs/LOCAL_AI.md). No real sporting event is represented.
 
-![Local match centre](docs/screenshots/light1440.png)
+![Local match centre](docs/screenshots/home1440.png)
+
+[Mobile home](docs/screenshots/home390.png) · [Analysis](docs/screenshots/analysis.png) · [League guide](docs/LEAGUE.md)
+
+Open /#/match/demo for the original live room or /#/match/harbour for the second game. Direct historical links include the round number, for example /#/match/derby/1. Use the navigation to switch pages without losing an in-memory login. A full reload requires signing in again.
 
 [Mobile light](docs/screenshots/light390.png) · [Mobile dark](docs/screenshots/dark390.png) · [Architecture](ARCHITECTURE.md) · [Feature status](docs/FEATURE_STATUS.md) · [Limitations](docs/KNOWN_LIMITATIONS.md)
 

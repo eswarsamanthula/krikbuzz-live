@@ -1,4 +1,5 @@
 export function connect(
+  room: string,
   last: number,
   onEvent: (event: Record<string, unknown>) => void,
   status: (label: string) => void,
@@ -11,7 +12,7 @@ export function connect(
     if (stop) return;
     status(navigator.onLine ? "Connecting" : "Offline");
     const s = new WebSocket(
-      location.origin.replace(/^http/, "ws") + "/ws?matchId=demo&since=" + last,
+      location.origin.replace(/^http/, "ws") + "/ws?matchId=" + room + "&since=" + last,
     );
     socket = s;
     let watchdog = window.setTimeout(() => s.close(), 9000);
@@ -30,7 +31,7 @@ export function connect(
         watchdog = window.setTimeout(() => {
           status("Stale");
           s.close();
-        }, 7000);
+        }, 10000);
         status(Date.now() - event.at > 4000 ? "Catching up" : "Live");
       }
       onEvent(event);

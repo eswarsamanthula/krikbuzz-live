@@ -7,9 +7,9 @@ flowchart LR
  Fastify --> DB[(PostgreSQL)]
  Clock --> Reducer --> DB
  DB --> Reader -->|WSS| Browser
- DB --> Worker --> Groq
- Groq --> Worker --> DB
- Fastify -->|moderation and intent| Groq
+ DB --> Worker --> Model[Local llama.cpp or configured Groq]
+ Model --> Worker --> DB
+ Fastify -->|moderation and intent| Model
 ```
 
 ## Delivery and replay
@@ -28,7 +28,7 @@ sequenceDiagram
  H-->>C: 106
 ```
 
-The server serializes polls every 120 ms and shares one 64-row page per distinct cursor per poll. Each socket advances its own queued offset. Clients discard duplicates and reconnect with exponential jitter from the last contiguous delivery on gaps. A heartbeat detects dead peers. Bounded send queues can drop a slow connection. No notification race exists because every read uses committed rows. The client displays the latest 40 balls, reconciles totals from snapshots and never treats a chat or AI patch as a ball.
+The server serializes polls every 120 ms and shares one 64-row page per distinct match and cursor per poll. Each socket advances its own queued offset. Clients discard duplicates and reconnect with exponential jitter from the last contiguous delivery on gaps. A heartbeat detects dead peers. Bounded send queues can drop a slow connection. No notification race exists because every read uses committed rows. The client displays the latest 40 balls, reconciles totals from snapshots and never treats a chat or AI patch as a ball.
 
 ## Writes
 A 100 ms timer checks the due slot. A locked match row serializes concurrent writers. The engine applies one draw, records an immutable scoring event and updates the score projection and next due time in the same transaction. A later line can enrich the event JSON. Delivery numbers never reset. Each new match cycle gets fresh totals.

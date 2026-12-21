@@ -9,14 +9,16 @@ test("completed match closes picks and drops stale deliveries at rollover", asyn
   ended.current.runs = 1;
   ended.result = "Pune Lynx won by 10 wickets";
   let state = ended;
-  await page.route("**/api/matches", (route) =>
-    route.fulfill({ json: { matches: [{ id: "demo", seq: 0, state, commentaryEnabled: false }] } }),
+  await page.route("**/api/matches/demo", (route) =>
+    route.fulfill({
+      json: { id: "demo", seq: 0, state, commentaryEnabled: false, repeating: true, starts: 0 },
+    }),
   );
   await page.route("**/api/matches/demo/balls?*", (route) =>
     route.fulfill({ json: { balls: [] } }),
   );
   await page.routeWebSocket("**/ws?*", () => {});
-  await page.goto("/");
+  await page.goto("/#/match/demo");
   await expect(page.getByText("PREDICTIONS CLOSED", { exact: true })).toBeVisible();
   await expect(page.getByText("THE OVER TICKET")).toHaveCount(0);
   state = initial(2);

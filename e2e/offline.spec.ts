@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 test("offline socket recovers to current play", async ({ page, context }) => {
-  await page.goto("/");
+  await page.goto("/#/match/demo");
   const live = page.getByRole("button", { name: "Live", exact: true });
   await expect(live).toBeVisible({ timeout: 12000 });
   await context.setOffline(true);

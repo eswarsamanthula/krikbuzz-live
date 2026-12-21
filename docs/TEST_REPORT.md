@@ -14,3 +14,9 @@ Final local matrix on Dec 21 • 9/9 Playwright cases passed across Chromium, Fi
 18/18 Vitest and 12/12 Playwright passed. Chromium, Firefox and WebKit first score samples were 412, 1022 and 448 ms. Completed-match prediction closure and rollover were exercised with controlled match state. Chromium axe WCAG 2 A/AA and 2.1 AA checks covered the 390 px scorecard in both themes. No violations in that scope.
 
 Run node scripts/browser-local.mjs with local inference and a disposable local instance. It creates a real fan, waits for a rendered line, checks a run-rate answer, allows praise and rejects a threat. Observed 200, 200 and 422. Real isolated probe passed six captions, nine intents, five moderation decisions and a sixth rate-limited attempt. Separate pg_dump/pg_restore to a temporary database preserved match cursor and maximum sequence 1118, 13 fans and 2 chat rows. npm audit returned zero known vulnerabilities.
+
+## League upgrade
+
+19 automated tests passed including independent match state, scoped socket cursors and prediction settlement. 15 Playwright cases passed in Chromium, Firefox and WebKit. New coverage includes the homepage at 320, 390 and 1440 pixels, search, direct room reload, history navigation, archive closure, lineup and analysis views and account navigation. Chromium axe checks covered the desktop directory and both 390 px scorecard themes. The local database copy retained the original 1335 delivery sequence through migration. See LEAGUE.md for reproduction.
+
+The 20-call isolated real model probe passed again. Mean commentary, intent and moderation latencies were 1751, 1676 and 1605 ms. The live browser probe returned 200 for a rate question, 200 for praise and 422 for a threat. Separate cross-room checks are logged in AI_USAGE_LOG.md. The retry change was tested using a one-off worker on the review database.

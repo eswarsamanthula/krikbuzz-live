@@ -99,7 +99,7 @@ export function choices(b: Ball) {
 export async function generate(db: DB, model: Generate, broadcast: (e: unknown) => void) {
   const job = (
     await db.query(
-      "UPDATE balls SET lease=now()+interval '30 seconds',tries=tries+1 WHERE (match,seq)=(SELECT match,seq FROM balls WHERE line IS NULL AND lease<=now() ORDER BY tries,(body->>'at')::bigint DESC,seq DESC LIMIT 1 FOR UPDATE SKIP LOCKED) RETURNING body,match",
+      "UPDATE balls SET lease=now()+interval '30 seconds',tries=tries+1 WHERE (match,seq)=(SELECT match,seq FROM balls WHERE line IS NULL AND lease<=now() ORDER BY (body->>'at')::bigint DESC,seq DESC LIMIT 1 FOR UPDATE SKIP LOCKED) RETURNING body,match",
     )
   ).rows[0];
   if (!job) return;

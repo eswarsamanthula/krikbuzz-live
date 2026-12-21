@@ -1,5 +1,5 @@
 # Traceability
-All public checks pending. The acceptance matrix covers the single demo match. Contract details are in API_CONTRACTS.md.
+All public checks pending. The competition matrix uses demo. The same endpoints serve separate league rooms. Contract details are in API_CONTRACTS.md.
 
 |ID|Implementation|Verification|Public gate|
 |---|---|---|---|

@@ -12,3 +12,6 @@ Apply server/sql in filename order. The migrations table and advisory lock seria
 |usage|date, provider attempts and reported tokens|
 
 Single demo scope is intentional. New matches would need match keys in chat and picks. No automatic ball retention cutoff. Monitor storage before a million events. The app stores batting and bowling aggregates in match JSON. Completed cycle delivery records remain queryable.
+
+
+See LEAGUE.md. Picks now include match in the primary key. Chat has a room index. Results use (match,cycle). The pending caption index uses event time. Migration defaults retain demo associations.

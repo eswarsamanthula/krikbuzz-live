@@ -20,3 +20,6 @@ Windows, i5-1334U, 16 GB, two inference threads. COHORTS=50 LOAD_MS=180000 node 
 Over 182 seconds including historical backfill and a concurrent probe, llama-server used 294.72 CPU seconds (1.62 logical CPUs) and Node used 7.81 (0.043 CPUs). Process lifetime peak working sets were 563 MiB and 132 MiB respectively. PostgreSQL and OS excluded. Prefer a sustained 4 vCPU, 8 GiB host for validation. Benchmark before accepting a burstable or 2 vCPU VM. No public latency or long-term CPU conclusion.
 
 Real isolated probe means/maxima in ms were 1942/2267 commentary, 1570/2241 intent and 1227/1421 moderation. The 20 calls reported 2391 tokens. Small samples on a shared CPU. See LOCAL_AI.md.
+
+
+Multi-match run on the local review copy with two live rooms and the previous app sharing the same machine. Demo sequences 1414 to 1459, 50 clients, 121462 ms, 2300 receipts, no omissions, duplicates or reordering. Median 74 ms, p95 126 ms, p99 156 ms, maximum 164 ms. Replay 38 ms. Maximum sampled interval 2712 ms. One timed-out caption was recovered with the revised lease ordering. All 46 lines were verified later. The earlier single-room maximum was 134 ms under a different workload. No causal or production inference.

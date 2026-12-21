@@ -6,7 +6,7 @@ test("responsive scorebook", async ({ page }, info) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   const start = Date.now();
-  await page.goto("/");
+  await page.goto("/#/match/demo");
   await expect(page.locator(".score")).toBeVisible();
   console.log("Score visible in ms", Date.now() - start);
   await expect(page.getByRole("button", { name: "Live", exact: true })).toBeVisible({
@@ -38,7 +38,7 @@ test("responsive scorebook", async ({ page }, info) => {
 });
 test("local disposable fan", async ({ page }) => {
   test.skip(!!process.env.BASE_URL, "local signup fixture");
-  await page.goto("/");
+  await page.goto("/#/match/demo");
   await page.getByRole("button", { name: "Sign in" }).first().click();
   await page.getByText("Create account").click();
   await page.getByLabel("Name", { exact: true }).fill("Practice fan");

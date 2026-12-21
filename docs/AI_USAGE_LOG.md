@@ -2,3 +2,6 @@
 Codex reviewed requirements, drafted architecture, generated TypeScript, SQL, styles, tests, CI and documentation, then ran local checks. Corrections included a misconfigured test root, a secret-scanner false positive, auth limiter order and offline recovery. The owner must independently review the work before making any authorship declaration.
 
 Runtime AI is separate. The Groq adapter sends bounded chat text, questions or public delivery data. Unit tests use scripted responses. Codex integrated and probed local Qwen through llama.cpp using 20 real calls, including six commentary selections, nine question intents and five moderation decisions. Groq remains unverified. The model chooses among factual commentary variants and selects question intents. No claim of free-form generation or multilingual accuracy.
+
+
+Codex extended the existing application and added multi-room tests. A real local Qwen score probe returned demo 129/4 at sequence 1440, harbour 73/1 at 53 and archived derby 84/10 at 196. Each was checked against the delivery returned for that sequence. An accepted harbour message remained absent from demo.

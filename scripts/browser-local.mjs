@@ -4,7 +4,7 @@ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_BIN})
 try{
  const page=await browser.newPage({viewport:{width:390,height:900}})
  const button=name=>page.getByRole('button',{name,exact:true}).first().click()
- await page.goto('http://localhost:4280/')
+ await page.goto((process.env.LOCAL_PORT==='4281'?'http://localhost:4281':'http://localhost:4280')+'/#/match/demo')
  await expect(page.locator('.byline').first()).toBeVisible({timeout:15000})
  await expect(page.getByRole('button',{name:'Live',exact:true})).toBeVisible({timeout:12000})
  await button('Switch theme')

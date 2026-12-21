@@ -1,5 +1,5 @@
 # HTTP and raw WebSocket
-Send JSON. Protected calls need Authorization Bearer with a signed login token. Use demo for :id.
+Send JSON. Protected calls need Authorization Bearer with a signed login token. Use demo for competition checks. All listed match IDs work. GET /api/matches/:id accepts an optional completed cycle query parameter. GET /api/results lists the most recent 100 results. The balls and leaderboard routes accept cycle. Ask accepts an optional completed cycle in its JSON body. The socket matchId and since parameters identify a room and its own exclusive cursor. The first listing remains demo.
 
 |Method and path|Input|Result|
 |---|---|---|

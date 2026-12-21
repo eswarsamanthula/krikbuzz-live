@@ -43,3 +43,6 @@ Verified origin/main a61e994c85c31ea5cd2a5c420c955f2081baed8d and successful CI.
 
 Verified origin/main 98bb56fb6c9872858a93ea1f561f8ccfcf150f4e. Screenshot review found singular over totals needed a grammar fix.
 Match isolation stage. Additive migration for match scope, two repeaters, finite fixtures and cycle history. 19 tests passed including two independent sockets and independent match data.
+
+
+Verified origin/main 9a85940b3a20987a31353943710201964530d743 and green CI. Built hash navigation, score analysis, account and league directories. Recovered a real timed-out caption by prioritizing eligible deliveries by timestamp. Updated the retry regression to keep the actual failed attempt count.

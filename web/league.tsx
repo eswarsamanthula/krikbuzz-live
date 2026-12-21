@@ -1,0 +1,411 @@
+import { ArrowUpRight, Radio, Search } from "lucide-react";
+import { type ReactNode, useEffect, useState } from "react";
+import { notation, rate, type State, squads, teams } from "../shared/engine";
+export const pages = [
+  "Home",
+  "Matches",
+  "Schedule",
+  "Results",
+  "Series",
+  "Teams",
+  "Players",
+  "Standings",
+  "My Predictions",
+  "Profile",
+];
+export const slug = (p: string) => p.toLowerCase().replaceAll(" ", "-");
+export type Game = {
+  id: string;
+  state: State;
+  starts: number;
+  seq: number;
+  repeating: boolean;
+  archive?: number;
+  commentaryEnabled: boolean;
+};
+type Result = { match: string; cycle: number; ended: string; state: State; sides: number[] };
+const day = (ms: number) =>
+  new Date(ms).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+export const time = (ms: number) =>
+  new Date(ms).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+const codes = ["KK", "PL", "GM", "JS"];
+export function Crest({ id }: { id: number }) {
+  return (
+    <span aria-hidden className={"crest c" + id}>
+      {codes[id]}
+    </span>
+  );
+}
+export const link = (m: Game) => "#/match/" + m.id + (m.archive ? "/" + m.archive : "");
+function status(m: Game) {
+  return m.state.result ? "Completed" : m.starts > Date.now() ? "Upcoming" : "Live";
+}
+function Card({ game: m, featured = false }: { game: Game; featured?: boolean }) {
+  const s = m.state,
+    i = s.current,
+    stage = status(m),
+    scheduled = stage === "Upcoming";
+  return (
+    <a className={featured ? "game feature" : "game"} href={link(m)}>
+      <div className="cardtop">
+        <small className={stage === "Live" ? "liveflag" : ""}>
+          {stage === "Live" && <Radio size={14} />}
+          {stage.toUpperCase()}
+        </small>
+        <small>
+          {featured ? "FEATURED  /  " : ""}T20 · {m.id.toUpperCase()}
+          {m.archive ? " / " + m.archive : ""}
+        </small>
+        <ArrowUpRight size={18} />
+      </div>
+      {s.sides.map((id, k) => {
+        const inn = k + 1 === i.innings ? i : s.first;
+        return (
+          <div key={id} className="side">
+            <Crest id={id} />
+            <b>{teams[id]}</b>
+            <span>
+              {scheduled ? (
+                ""
+              ) : inn ? (
+                <>
+                  {inn.runs}/{inn.wickets} <em>({notation(inn.legal)})</em>
+                </>
+              ) : (
+                "Yet to bat"
+              )}
+            </span>
+          </div>
+        );
+      })}
+      <div className="outcome">
+        {s.result ||
+          (scheduled
+            ? day(m.starts) + " · " + time(m.starts)
+            : s.first
+              ? "Need " + (s.first.runs + 1 - i.runs) + " from " + (120 - i.legal) + " balls"
+              : "First innings · CRR " + rate(i.runs, i.legal))}
+      </div>
+    </a>
+  );
+}
+
+async function read(path: string, token = "") {
+  const res = await fetch("/api/" + path, {
+    headers: token ? { Authorization: "Bearer " + token } : {},
+  });
+  if (!res.ok) throw Error("Could not refresh the scorebook.");
+  return res.json();
+}
+type Ticket = {
+  match: string;
+  cycle: number;
+  innings: number;
+  ordinal: number;
+  points: number;
+  bucket: string;
+  status: string;
+};
+export function Directory({
+  page,
+  session,
+  signin,
+}: {
+  page: string;
+  session?: { token: string; user: { name: string; role: string } };
+  signin: ReactNode;
+}) {
+  const [games, set] = useState<Game[]>([]),
+    [results, history] = useState<Result[]>([]),
+    [error, warn] = useState(""),
+    [query, search] = useState(""),
+    [date, choose] = useState(""),
+    [tickets, save] = useState<Ticket[]>([]),
+    [filter, filterBy] = useState("");
+  const token = session?.token ?? "";
+  useEffect(() => {
+    let dead = false;
+    async function sync() {
+      try {
+        const [list, record] = await Promise.all([read("matches"), read("results")]);
+        if (dead) return;
+        set(list.matches);
+        history(record.results);
+        warn("");
+        if (token && ["profile", "my-predictions"].includes(page)) {
+          const picks = await Promise.all(
+            list.matches.map((m: Game) => read("matches/" + m.id + "/predictions", token)),
+          );
+          if (!dead) save(picks.flatMap((x) => x.picks));
+        }
+      } catch {
+        if (!dead) warn("Could not refresh. Retrying automatically.");
+      }
+    }
+    void sync();
+    const timer = setInterval(sync, 6000);
+    return () => {
+      dead = true;
+      clearInterval(timer);
+    };
+  }, [page, token]);
+  const archive = results.map((r) => ({
+    id: r.match,
+    state: r.state,
+    starts: Date.parse(r.ended),
+    archive: r.cycle,
+    seq: 0,
+    repeating: false,
+    commentaryEnabled: true,
+  }));
+  const all = [
+    ...games.filter(
+      (m) => !m.state.result || (!m.repeating && !archive.some((r) => r.id === m.id)),
+    ),
+    ...archive,
+  ];
+  const title = pages.find((p) => slug(p) === page);
+  const board = teams
+    .map((name, id) => {
+      const played = results.filter((r) => r.sides.includes(id));
+      const won = played.filter((r) => r.state.result.startsWith(name)).length;
+      const tied = played.filter((r) => r.state.result === "Tie").length;
+      return { name, id, played: played.length, won, tied, points: 2 * won + tied };
+    })
+    .sort((a, b) => b.points - a.points);
+  const lookup = (
+    <label className="lookup">
+      <Search size={18} />
+      <input
+        aria-label="Search teams, players or matches"
+        placeholder="Search teams, players or matches"
+        value={query}
+        onChange={(e) => search(e.target.value)}
+      />
+    </label>
+  );
+  const matches = (v: string) => v.toLowerCase().includes(query.trim().toLowerCase());
+  const stamp = (m: Game) => day(m.repeating ? Date.now() : m.starts);
+  const days = Array.from(new Set(all.map(stamp))).sort((a, b) => Date.parse(a) - Date.parse(b));
+  const visible = all.filter(
+    (m) =>
+      (!filter || filter === status(m)) &&
+      (!date || stamp(m) === date) &&
+      matches([m.id, ...m.state.sides.flatMap((id) => [teams[id], ...squads[id]])].join(" ")),
+  );
+  const sections =
+    page === "schedule"
+      ? ["Upcoming"]
+      : page === "results"
+        ? ["Completed"]
+        : ["Live", "Upcoming", "Completed"];
+  const account = page === "profile" || page === "my-predictions";
+  return (
+    <main className="wrap directory">
+      <div className="mast">
+        <div>
+          <small>FICTIONAL CRICKET / T20</small>
+          <h1>{page === "home" ? "Match centre" : (title ?? "Page unavailable")}</h1>
+        </div>
+        {!account && page !== "standings" && lookup}
+      </div>
+      {error && <p role="alert">{error}</p>}
+      {!title ? (
+        <a href="#/home">Return home</a>
+      ) : !games.length ? (
+        <p className="skeleton" role="status">
+          Opening the scorebook…
+        </p>
+      ) : account ? (
+        !session ? (
+          <section className="ticket">
+            <h2>Keep track of your picks</h2>
+            <p>Sign in to see your account and predictions.</p>
+            {signin}
+          </section>
+        ) : (
+          <>
+            <h2>
+              {session.user.name} · {session.user.role}
+            </h2>
+            <p>
+              {tickets.length} recent picks · {tickets.reduce((n, t) => n + (t.points ?? 0), 0)}{" "}
+              points
+            </p>
+            {tickets.map((t) => {
+              const m = games.find((x) => x.id === t.match);
+              return (
+                <a
+                  className="receipt"
+                  key={[t.match, t.cycle, t.innings, t.ordinal].join("-")}
+                  href={
+                    "#/match/" +
+                    t.match +
+                    (m &&
+                    m.state.cycle !== t.cycle &&
+                    results.some((r) => r.match === t.match && r.cycle === t.cycle)
+                      ? "/" + t.cycle
+                      : "")
+                  }
+                >
+                  {t.match} · Round {t.cycle} · Innings {t.innings} · Over {t.ordinal} · {t.bucket}{" "}
+                  runs · {t.status} {t.points}
+                </a>
+              );
+            })}
+            {!tickets.length && (
+              <a href="#/matches">Choose a live match to make your first prediction →</a>
+            )}
+          </>
+        )
+      ) : page === "standings" ? (
+        <>
+          <h2>Four Cities T20</h2>
+          <p>Latest {results.length} completed games · 2 points per win, 1 per tie</p>
+          <table>
+            <thead>
+              <tr>
+                {["Club", "P", "W", "L", "T", "Pts"].map((x) => (
+                  <th key={x}>{x}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {board.map((b) => (
+                <tr key={b.id}>
+                  <td>{b.name}</td>
+                  <td>{b.played}</td>
+                  <td>{b.won}</td>
+                  <td>{b.played - b.won - b.tied}</td>
+                  <td>{b.tied}</td>
+                  <td>
+                    <b>{b.points}</b>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <a href="#/results">View results →</a>
+        </>
+      ) : page === "teams" || page === "players" ? (
+        <>
+          <p>Player totals from the latest {results.length} completed games.</p>
+          <div className="cards">
+            {teams.map((name, id) => {
+              const players = squads[id].filter((n) => matches(name + " " + n));
+              if (!players.length) return null;
+              const rounds = results
+                .filter((r) => r.sides.includes(id))
+                .flatMap((r) => [r.state.first, r.state.current]);
+              const fixture = games.find((m) => m.state.sides.includes(id) && !m.state.result);
+              return (
+                <section className="club" key={name}>
+                  <h2>
+                    <Crest id={id} /> {name}
+                  </h2>
+                  {page === "teams" ? (
+                    <p>{players.join(" · ")}</p>
+                  ) : (
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>Player</th>
+                          <th>Runs</th>
+                          <th>SR</th>
+                          <th>W</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {players.map((n) => {
+                          const bat = rounds.flatMap(
+                            (i) => i?.bat.filter((b) => b.name === n) ?? [],
+                          );
+                          const runs = bat.reduce((s, b) => s + b.runs, 0),
+                            balls = bat.reduce((s, b) => s + b.balls, 0);
+                          return (
+                            <tr key={n}>
+                              <td>{n}</td>
+                              <td>{runs}</td>
+                              <td>{balls ? ((runs * 100) / balls).toFixed(1) : "—"}</td>
+                              <td>
+                                {rounds.reduce(
+                                  (s, i) => s + (i?.bowl.find((b) => b.name === n)?.wickets ?? 0),
+                                  0,
+                                )}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  )}
+                  {fixture && <a href={link(fixture)}>View match →</a>}
+                </section>
+              );
+            })}
+          </div>
+          {!teams.some((t, id) => squads[id].some((p) => matches(t + " " + p))) && (
+            <p>No players or clubs match this search.</p>
+          )}
+        </>
+      ) : (
+        <>
+          {page === "series" && (
+            <section className="series">
+              <h2>Four Cities T20</h2>
+              <p>
+                Four clubs · 20 overs per side · Continuous exhibition rounds and scheduled games
+              </p>
+              <a href="#/standings">Points table →</a>
+            </section>
+          )}
+          <div className="days">
+            {["", ...days].map((d) => (
+              <button type="button" key={d} aria-pressed={date === d} onClick={() => choose(d)}>
+                {!d ? "All dates" : d === day(Date.now()) ? "Today" : d.slice(0, -5)}
+              </button>
+            ))}
+            {sections.length > 1 && (
+              <select
+                aria-label="Filter by status"
+                value={filter}
+                onChange={(e) => filterBy(e.target.value)}
+              >
+                <option value="">All matches</option>
+                {sections.map((s) => (
+                  <option key={s}>{s}</option>
+                ))}
+              </select>
+            )}
+          </div>
+          {sections.map((section) => {
+            const subset = visible.filter((m) => status(m) === section);
+            if (!subset.length) return null;
+            const focus = section === "Live" && page === "home";
+            return (
+              <section key={section}>
+                <h2>
+                  {section === "Completed" ? "Results" : section + " matches"}{" "}
+                  <small>{subset.length}</small>
+                </h2>
+                <div className={"cards" + (focus ? " spotlight" : "")}>
+                  {subset.slice(0, page === "home" ? 3 : 100).map((m, k) => (
+                    <Card key={link(m)} game={m} featured={focus && k === 0} />
+                  ))}
+                </div>
+                {page === "home" && section === "Completed" && (
+                  <a className="receipt" href="#/results">
+                    All results →
+                  </a>
+                )}
+              </section>
+            );
+          })}
+          {!visible.some((m) => sections.includes(status(m))) && (
+            <p role="status">No matching fixtures. Try another date or team.</p>
+          )}
+        </>
+      )}
+    </main>
+  );
+}

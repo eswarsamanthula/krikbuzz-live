@@ -3,7 +3,11 @@ export default defineConfig({
   testDir: "e2e",
   timeout: 90000,
   workers: 1,
-  use: { baseURL: process.env.BASE_URL ?? "http://localhost:4280" },
+  use: {
+    baseURL:
+      process.env.BASE_URL ??
+      (process.env.LOCAL_PORT === "4281" ? "http://localhost:4281" : "http://localhost:4280"),
+  },
   projects: [
     {
       name: "chromium",

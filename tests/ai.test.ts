@@ -17,7 +17,7 @@ test("statistics anchored to stored deliveries, invalid output rejected, lease r
       () => {},
     ),
   ).rejects.toThrow();
-  await db.query("UPDATE balls SET lease=now(),tries=0");
+  await db.query("UPDATE balls SET lease=now()");
   const events: unknown[] = [];
   await generate(
     db,
