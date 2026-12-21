@@ -9,7 +9,7 @@ import {ask,generate} from '../server/ai.ts'
 import {provider} from '../server/llm.ts'
 import {chat} from '../server/chat.ts'
 
-if(!process.env.GROQ_API_KEY || process.env.CONFIRM_FREE_PROBE!=='yes') throw Error('Set key and confirm free probe')
+if(process.env.AI_PROVIDER==="local" || !process.env.GROQ_API_KEY || process.env.CONFIRM_FREE_PROBE!=='yes') throw Error('Set key and confirm free probe')
 const url=process.env.TEST_DATABASE_URL
 if(!url||new URL(url).pathname!=='/kriktest') throw Error('Separate kriktest database required')
 const schema='probe_'+randomUUID().replaceAll('-','')

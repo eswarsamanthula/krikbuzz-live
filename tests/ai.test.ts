@@ -25,6 +25,14 @@ test("statistics anchored to stored deliveries, invalid output rejected, lease r
     (e) => events.push(e),
   );
   expect(events).toHaveLength(1);
+  expect(events[0]).toMatchObject({ ballSeq: 5 });
+  for (let i = 0; i < 4; i++)
+    await generate(
+      db,
+      async (_a, _b, _c, lines) => lines[0],
+      (e) => events.push(e),
+    );
+  expect(events).toHaveLength(5);
   expect((await db.query("SELECT line FROM balls WHERE seq=1")).rows[0].line).toContain("four");
   await db.end();
 });

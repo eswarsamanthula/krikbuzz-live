@@ -5,7 +5,7 @@ import { rate } from "../shared/engine";
 import { fail, user } from "./auth";
 import type { DB } from "./db";
 import { latest } from "./feed";
-import type { Generate } from "./llm";
+import { aiEnabled, type Generate } from "./llm";
 export function facts(s: State) {
   const i = s.current;
   const top = Math.max(...i.bat.map((p) => p.runs)),
@@ -91,7 +91,7 @@ export function choices(b: Ball) {
 export async function generate(db: DB, model: Generate, broadcast: (e: unknown) => void) {
   const job = (
     await db.query(
-      "UPDATE balls SET lease=now()+interval '30 seconds',tries=tries+1 WHERE (match,seq)=(SELECT match,seq FROM balls WHERE line IS NULL AND lease<=now() ORDER BY tries,seq LIMIT 1 FOR UPDATE SKIP LOCKED) RETURNING body",
+      "UPDATE balls SET lease=now()+interval '30 seconds',tries=tries+1 WHERE (match,seq)=(SELECT match,seq FROM balls WHERE line IS NULL AND lease<=now() ORDER BY tries,seq DESC LIMIT 1 FOR UPDATE SKIP LOCKED) RETURNING body",
     )
   ).rows[0];
   if (!job) return;
@@ -113,7 +113,7 @@ export async function generate(db: DB, model: Generate, broadcast: (e: unknown) 
 export function worker(db: DB, model: Generate, broadcast: (e: unknown) => void) {
   let busy = false;
   return setInterval(async () => {
-    if (busy || !process.env.GROQ_API_KEY || !Number(process.env.AI_DAILY_LIMIT)) return;
+    if (busy || !aiEnabled()) return;
     busy = true;
     try {
       await generate(db, model, broadcast);

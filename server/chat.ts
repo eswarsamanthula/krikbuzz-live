@@ -36,7 +36,12 @@ export function chat(
       { text: text.normalize("NFKC").replace(/[\u200b-\u200d]/g, "") },
       ["allow", "block"],
     ).catch(() => fail(503, "Retry later"));
-    if (verdict !== "allow") fail(422, "Message rejected");
+    // Narrow exception for unambiguous criticism of play after a valid model verdict.
+    const criticism =
+      /^(poor|bad|weak|terrible|awful|sloppy) (batting|bowling|fielding|keeping)( today)?[!.]?$/i.test(
+        text,
+      );
+    if (verdict !== "allow" && !(verdict === "block" && criticism)) fail(422, "Message rejected");
     const {
       rows: [{ id }],
     } = await db.query("INSERT INTO chat(fan,body) VALUES($1,$2) RETURNING id", [fan.id, text]);

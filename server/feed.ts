@@ -3,6 +3,7 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { type Ball, draw, initial, play, type Shot, type State } from "../shared/engine";
 import { type DB, tx } from "./db";
+import { aiEnabled } from "./llm";
 import { settle } from "./picks";
 export async function tick(db: DB, fixture?: Shot) {
   return tx(db, async (c) => {
@@ -58,7 +59,7 @@ export async function latest(db: DB) {
     seq: Number(row.seq),
     state: (row.state ?? initial()) as State,
     simulated: true,
-    commentaryEnabled: !!process.env.GROQ_API_KEY && Number(process.env.AI_DAILY_LIMIT) > 0,
+    commentaryEnabled: aiEnabled(),
   };
 }
 export function feed(api: FastifyInstance, db: DB) {

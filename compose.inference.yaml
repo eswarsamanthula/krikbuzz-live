@@ -1,0 +1,14 @@
+services:
+  inference:
+    image: ${LLAMA_SERVER_IMAGE:?set a pinned llama.cpp server image}
+    restart: unless-stopped
+    volumes: ["${MODEL_DIR:?set model directory}:/models:ro"]
+    command: ["-m", "/models/qwen.gguf", "--host", "0.0.0.0", "--port", "8080", "-t", "2", "-tb", "2", "-c", "2048", "-np", "1", "--no-webui"]
+  app:
+    environment:
+      AI_PROVIDER: local
+      GROQ_API_KEY: ""
+      AI_DAILY_LIMIT: "40000"
+    depends_on:
+      inference:
+        condition: service_started

@@ -20,6 +20,8 @@ services:
       DATABASE_URL: ${DATABASE_URL:?required}
       JWT_SECRET: ${JWT_SECRET:?required}
       ORIGIN: ${ORIGIN:?required}
+      AI_PROVIDER: ${AI_PROVIDER:-groq}
+      LOCAL_AI_CONTAINER: "1"
       GROQ_API_KEY: ${GROQ_API_KEY:-}
       AI_DAILY_LIMIT: ${AI_DAILY_LIMIT:-0}
     ports: ["127.0.0.1:4280:4280"]
