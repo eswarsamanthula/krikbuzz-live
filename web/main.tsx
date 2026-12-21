@@ -52,10 +52,11 @@ function App() {
     [pending, wait] = useState(false),
     [answer, reply] = useState(""),
     [talk, chat] = useState<Talk[]>([]),
-    [ranks, rank] = useState<{ id: string; name: string; points: number }[]>([]),
+    [ranks, rank] = useState<{ cycle: number; id: string; name: string; points: number }[]>([]),
     [picks, save] = useState<PickRow[]>([]),
     [version, refresh] = useState(0);
   const token = session?.token ?? "";
+  const [enabled, setEnabled] = useState(false);
   const cursor = useRef(0);
   const modal = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -79,6 +80,7 @@ function App() {
         tail,
       ] = await Promise.all([request("/api/matches"), request("balls?tail=40")]);
       if (dead || id !== requestId || m.seq < cursor.current) return;
+      setEnabled(m.commentaryEnabled);
       setState(m.state);
       setBalls(tail.balls.filter((b: Ball) => b.seq <= m.seq));
       cursor.current = m.seq;
@@ -186,7 +188,7 @@ function App() {
     });
   }
   const i = state?.current,
-    next = state && ready(state),
+    next = state && !state.result ? ready(state) : undefined,
     n = next?.current;
   const target = state?.first ? state.first.runs + 1 : 0;
   const over = (n?.overs.length ?? 0) + 1;
@@ -208,45 +210,56 @@ function App() {
       Sign in <ArrowRight size={16} />
     </button>
   );
-  const predictor = (
-    <section className="ticket">
-      <small>THE OVER TICKET</small>
-      <h2>
-        Over {over} · {teams[(n?.innings ?? 1) - 1]}
-      </h2>
-      <p>
-        {ticket
-          ? "Locked in · " + ticket.bucket + " runs"
-          : over > 20
-            ? "Next innings opens shortly"
-            : "How many runs? Exact +10 · Adjacent +3"}
-      </p>
-      <div className="flex gap-2">
-        {["0-5", "6-10", "11+"].map((bucket) => (
-          <button
-            className={ticket?.bucket === bucket ? "selected" : ""}
-            type="button"
-            key={bucket}
-            disabled={pending || !!ticket || over > 20 || status !== "Live"}
-            onClick={() => {
-              if (!token) return login(true);
-              void act(async () => {
-                const pick = await request("predictions", token, {
-                  cycle: next?.cycle,
-                  innings: n?.innings,
-                  over,
-                  bucket,
+  const predictor =
+    state?.result || over > 20 ? (
+      <section className="ticket" role="status">
+        <small>PREDICTIONS CLOSED</small>
+        <h2>{state?.result || "Final over"}</h2>
+        <p>
+          {state?.result
+            ? "The next match starts shortly."
+            : "Picks close when the last over begins."}
+        </p>
+      </section>
+    ) : (
+      <section className="ticket">
+        <small>THE OVER TICKET</small>
+        <h2>
+          Over {over} · {teams[(n?.innings ?? 1) - 1]}
+        </h2>
+        <p>
+          {ticket
+            ? "Locked in · " + ticket.bucket + " runs"
+            : over > 20
+              ? "Next innings opens shortly"
+              : "How many runs? Exact +10 · Adjacent +3"}
+        </p>
+        <div className="flex gap-2">
+          {["0-5", "6-10", "11+"].map((bucket) => (
+            <button
+              className={ticket?.bucket === bucket ? "selected" : ""}
+              type="button"
+              key={bucket}
+              disabled={pending || !!ticket || over > 20 || status !== "Live"}
+              onClick={() => {
+                if (!token) return login(true);
+                void act(async () => {
+                  const pick = await request("predictions", token, {
+                    cycle: next?.cycle,
+                    innings: n?.innings,
+                    over,
+                    bucket,
+                  });
+                  save((xs) => [pick, ...xs]);
                 });
-                save((xs) => [pick, ...xs]);
-              });
-            }}
-          >
-            {bucket}
-          </button>
-        ))}
-      </div>
-    </section>
-  );
+              }}
+            >
+              {bucket}
+            </button>
+          ))}
+        </div>
+      </section>
+    );
   return (
     <div className={dark ? "page dark" : "page"}>
       <header>
@@ -284,8 +297,8 @@ function App() {
         <div className="meta">
           <small>SIMULATED T20 · MATCH {state?.cycle ?? "—"}</small>
           <button type="button" onClick={() => refresh((v) => v + 1)}>
-            <Radio size={16} />
-            {status}
+            <Radio size={16} aria-hidden="true" />
+            <span aria-live="polite">{status}</span>
           </button>
         </div>
         {!state || !i ? (
@@ -296,6 +309,9 @@ function App() {
           </p>
         ) : (
           <>
+            {status !== "Live" && (
+              <p role="status">Last saved score · waiting for a live delivery</p>
+            )}
             <section className="score">
               <div>
                 <small>INNINGS {i.innings} / 2</small>
@@ -367,10 +383,16 @@ function App() {
             <div className="columns">
               <article>
                 <h2>{tabs[tab]}</h2>
+                {!enabled && [0, 4, 5].includes(tab) && (
+                  <p role="status">AI is offline. Scores and predictions still work.</p>
+                )}
                 {tab === 0 && (
                   <>
-                    {balls.length === 0 && <p>Waiting for the first ball.</p>}
+                    {!balls.some((b) => b.cycle === state.cycle) && (
+                      <p>Waiting for the first ball.</p>
+                    )}
                     {balls
+                      .filter((b) => b.cycle === state.cycle)
                       .slice()
                       .reverse()
                       .map((b) => (
@@ -386,7 +408,7 @@ function App() {
                             <p>
                               {b.line ??
                                 (b.wicket ? "Wicket" : b.runs === 1 ? "1 run" : b.runs + " runs")}
-                              {!b.line && " · AI pending"}
+                              {!b.line && enabled && Date.now() - b.at < 12000 && " · AI pending"}
                             </p>
                           </div>
                         </div>
@@ -449,16 +471,20 @@ function App() {
                 {tab === 2 && (
                   <>
                     {predictor}
-                    {picks.map((p) => (
-                      <p key={[p.cycle, p.innings, p.ordinal].join("-")}>
-                        Match {p.cycle} · Innings {p.innings} · Over {p.ordinal} · {p.bucket} ·{" "}
-                        {p.status} {p.points}
-                      </p>
-                    ))}
+                    {picks
+                      .filter(
+                        (p) => p.cycle === state.cycle && (!state.result || p.status !== "open"),
+                      )
+                      .map((p) => (
+                        <p key={[p.cycle, p.innings, p.ordinal].join("-")}>
+                          Match {p.cycle} · Innings {p.innings} · Over {p.ordinal} · {p.bucket} ·{" "}
+                          {p.status} {p.points}
+                        </p>
+                      ))}
                   </>
                 )}
                 {tab === 3 &&
-                  (ranks.length ? (
+                  (ranks.length && ranks[0].cycle === state.cycle ? (
                     ranks.map((r, k) => (
                       <p key={r.id}>
                         {k + 1}. {r.name} · {r.points} pts

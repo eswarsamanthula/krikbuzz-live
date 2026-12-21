@@ -64,3 +64,13 @@ nav{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin:10px 0}nav but
 .ticket{padding:15px}
 h2{font-size:24px}
 }
+
+@media(max-width:480px){
+ table{font-size:15px;font-variant-numeric:tabular-nums}
+ th,td{padding:11px 3px;white-space:nowrap}
+ th:first-child,td:first-child{white-space:normal;width:45%}
+ .digits{letter-spacing:-2px;line-height:1.12}
+ .digits b{font-size:22px}
+ .entry{grid-template-columns:37px 34px minmax(0,1fr)}
+ .meta button{min-width:84px}
+}

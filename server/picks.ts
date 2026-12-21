@@ -41,6 +41,7 @@ export function predictions(api: FastifyInstance, db: DB) {
       .parse(req.body);
     return tx(db, async (c) => {
       const row = (await c.query("SELECT state FROM matches WHERE id='demo' FOR UPDATE")).rows[0];
+      if (row.state?.result) fail(409, "Match complete");
       const s = ready(row.state ?? initial()),
         i = s.current;
       if (
@@ -66,7 +67,7 @@ export function predictions(api: FastifyInstance, db: DB) {
   api.get(path + "leaderboard", async () => ({
     leaderboard: (
       await db.query(
-        "SELECT f.name,f.id,sum(p.points)::int points FROM picks p JOIN fans f ON p.fan=f.id WHERE cycle=(SELECT (state->>'cycle')::int FROM matches WHERE id='demo') AND status='settled' GROUP BY f.id ORDER BY points DESC,count(*) FILTER(WHERE p.points=10) DESC,f.id LIMIT 100",
+        "SELECT p.cycle,f.name,f.id,sum(p.points)::int points FROM picks p JOIN fans f ON p.fan=f.id WHERE cycle=(SELECT (state->>'cycle')::int FROM matches WHERE id='demo') AND status='settled' GROUP BY f.id,p.cycle ORDER BY points DESC,count(*) FILTER(WHERE p.points=10) DESC,f.id LIMIT 100",
       )
     ).rows,
   }));

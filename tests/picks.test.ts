@@ -35,6 +35,12 @@ test("all bucket pairs, concurrent picks, wide lock and settlement", async () =>
   expect((await pick()).statusCode).toBe(409);
   for (let i = 0; i < 6; i++) await tick(db, { bat: 0 });
   expect((await api.inject("/api/matches/demo/leaderboard")).json().leaderboard[0].points).toBe(10);
+  for (let j = 0; j < 10; j++) await tick(db, { bat: 0, wicket: true });
+  await tick(db, { bat: 2 });
+  expect((await pick()).statusCode).toBe(409);
+  const next = await tick(db, { bat: 1 });
+  expect(next).toMatchObject({ cycle: 2, innings: 1, score: 1, seq: 19 });
+  expect((await api.inject("/api/matches/demo/leaderboard")).json().leaderboard).toEqual([]);
   await api.close();
   await db.end();
 });

@@ -1,0 +1,27 @@
+import { expect, test } from "@playwright/test";
+import { initial } from "../shared/engine";
+
+test("completed match closes picks and drops stale deliveries at rollover", async ({ page }) => {
+  const ended = initial();
+  ended.first = ended.current;
+  ended.current = initial().current;
+  ended.current.innings = 2;
+  ended.current.runs = 1;
+  ended.result = "Pune Lynx won by 10 wickets";
+  let state = ended;
+  await page.route("**/api/matches", (route) =>
+    route.fulfill({ json: { matches: [{ id: "demo", seq: 0, state, commentaryEnabled: false }] } }),
+  );
+  await page.route("**/api/matches/demo/balls?*", (route) =>
+    route.fulfill({ json: { balls: [] } }),
+  );
+  await page.routeWebSocket("**/ws?*", () => {});
+  await page.goto("/");
+  await expect(page.getByText("PREDICTIONS CLOSED", { exact: true })).toBeVisible();
+  await expect(page.getByText("THE OVER TICKET")).toHaveCount(0);
+  state = initial(2);
+  await page.locator(".meta button").click();
+  await expect(page.getByText("THE OVER TICKET")).toBeVisible();
+  await expect(page.getByText(/SIMULATED T20 · MATCH 2/)).toBeVisible();
+  await expect(page.getByText("PREDICTIONS CLOSED", { exact: true })).toHaveCount(0);
+});

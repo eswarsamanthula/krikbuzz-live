@@ -58,6 +58,7 @@ export async function latest(db: DB) {
     seq: Number(row.seq),
     state: (row.state ?? initial()) as State,
     simulated: true,
+    commentaryEnabled: !!process.env.GROQ_API_KEY && Number(process.env.AI_DAILY_LIMIT) > 0,
   };
 }
 export function feed(api: FastifyInstance, db: DB) {
