@@ -35,7 +35,13 @@ export async function tick(db: DB, fixture?: Shot, id = "demo") {
     return event;
   });
 }
-export function simulator(db: DB) {
+export function simulator(db: DB, notify?: (ball: Ball) => Promise<void>) {
+  async function advance(id = "demo") {
+    const event = await tick(db, undefined, id);
+    if (event?.wicket && notify)
+      void notify(event).catch(() => console.error("Wicket alert unavailable"));
+    return event;
+  }
   let busy = false,
     last = 0,
     max = 0,
@@ -44,7 +50,7 @@ export function simulator(db: DB) {
     if (busy) return;
     busy = true;
     try {
-      if (await tick(db)) {
+      if (await advance()) {
         const now = Date.now();
         if (last) max = Math.max(max, now - last);
         last = now;
@@ -64,7 +70,7 @@ export function simulator(db: DB) {
       const rows = await db.query(
         "SELECT id FROM matches WHERE id<>'demo' AND starts<=now() AND due<=now() AND (repeating OR coalesce(state->>'result','')='') ORDER BY starts LIMIT 2",
       );
-      for (const r of rows.rows) await tick(db, undefined, r.id);
+      for (const r of rows.rows) await advance(r.id);
     } catch {
       errors++;
     } finally {

@@ -207,3 +207,10 @@ summary{cursor:pointer;font-weight:bold}
 .cardtop{gap:4px}
 .cardtop small{font-size:10px}
 }
+
+.brief{border-left:4px solid #89b449;background:var(--tint);padding:15px 18px;margin:0 0 18px}
+.brief h3{margin:8px 0}
+.brief ol{list-style:decimal;margin:12px 0 12px 20px}
+.brief li{margin:6px 0}
+article form details{margin:0 0 14px}
+.utilities{flex-wrap:wrap;align-items:center}

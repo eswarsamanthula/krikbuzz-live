@@ -7,6 +7,8 @@ import { connect } from "./connect";
 import { Directory, type Game, pages, slug } from "./league";
 import "./style.css";
 
+import { Alerts } from "./alerts";
+import { Briefing, Voice } from "./brief";
 import { Moments, Share, StarButton } from "./extras";
 
 const tabs = ["Commentary", "Scorecard", "Predict", "Standings", "Chat", "Ask", "Analysis", "Info"];
@@ -30,6 +32,7 @@ async function send(base: string, path: string, token = "", payload?: unknown) {
     body: payload ? JSON.stringify(payload) : undefined,
   });
   const data = await r.json();
+  if (r.headers.get("X-Krikbuzz-Saved")) data.savedOffline = true;
   if (!r.ok)
     throw Error(
       r.status === 503 ? "AI unavailable. Please retry later." : (data.error ?? "Request failed"),
@@ -103,6 +106,7 @@ function Screen({
     [picks, save] = useState<PickRow[]>([]),
     [version, refresh] = useState(0);
   const token = session?.token ?? "";
+  const [savedOffline, setSaved] = useState(false);
   const [enabled, setEnabled] = useState(false);
   const cursor = useRef(0);
   const modal = useRef<HTMLDialogElement>(null);
@@ -125,6 +129,7 @@ function Screen({
       const tail = await request("balls?cycle=" + m.state.cycle);
       if (dead || id !== requestId || m.seq < cursor.current) return;
       startAt(m.starts);
+      setSaved(!!m.savedOffline || !!tail.savedOffline);
       freeze(!m.repeating && !!m.state.result);
       if (!m.repeating && m.state.result) setStatus("Completed");
       else if (m.starts > Date.now()) setStatus("Upcoming");
@@ -391,7 +396,8 @@ function Screen({
               </p>
             ) : (
               <>
-                {!fixed && !upcoming && status !== "Live" && (
+                {savedOffline && <p role="status">Offline scorecard · Last saved snapshot</p>}
+                {!savedOffline && !fixed && !upcoming && status !== "Live" && (
                   <p role="status">Last saved score · waiting for a live delivery</p>
                 )}
                 {upcoming && <p>Scheduled · {new Date(starts).toLocaleString()}</p>}
@@ -513,6 +519,7 @@ function Screen({
                     label={room}
                   />
                   <Share />
+                  {token && !fixed && <Alerts token={token} request={request} />}
                 </div>
                 <nav aria-label="Match centre">
                   {tabs.map((t, k) => (
@@ -661,6 +668,13 @@ function Screen({
                       ) : (
                         <p>Standings appear after the first pick settles.</p>
                       ))}
+                    {tab === 5 && token && enabled && (
+                      <Briefing
+                        key={state.cycle}
+                        state={state}
+                        load={(innings) => request("insights", token, { cycle: archive, innings })}
+                      />
+                    )}
                     {tab === 6 && <Analysis balls={balls} state={state} />}
                     {tab === 7 && <Info state={state} starts={starts} />}
                     {(tab === 4 || tab === 5) && (
@@ -678,6 +692,7 @@ function Screen({
                                 }
                               />
                             </label>
+                            {tab === 5 && <Voice />}
                             <button className="action" disabled={pending} type="submit">
                               {pending ? "Checking…" : "Send"}
                             </button>
@@ -771,5 +786,9 @@ function Screen({
     </div>
   );
 }
+if ("serviceWorker" in navigator)
+  void navigator.serviceWorker
+    .register("/sw.js")
+    .catch(() => console.warn("Offline cache unavailable"));
 const root = document.getElementById("root");
 if (root) createRoot(root).render(<App />);

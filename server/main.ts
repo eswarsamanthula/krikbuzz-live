@@ -1,5 +1,6 @@
 import pg from "pg";
 import { ask, worker } from "./ai";
+import { alerts } from "./alerts";
 import { app } from "./app";
 import { auth } from "./auth";
 import { chat } from "./chat";
@@ -7,6 +8,7 @@ import { config, migrate } from "./db";
 import { feed, simulator } from "./feed";
 import { fixtures } from "./fixtures";
 import { hub } from "./hub";
+import { insights } from "./insights";
 import { provider } from "./llm";
 import { predictions } from "./picks";
 
@@ -29,7 +31,8 @@ const model = provider(db);
 chat(api, db, model, broadcast);
 api.after(() => ask(api, db, model));
 const jobs = worker(db, model, broadcast);
-const clock = simulator(db);
+insights(api, db, model);
+const clock = simulator(db, alerts(api, db));
 api.get("/api/status", clock.metrics);
 api.addHook("onClose", async () => {
   clearInterval(jobs);

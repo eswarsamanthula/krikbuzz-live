@@ -1,7 +1,12 @@
 import { expect, test } from "@playwright/test";
 import { initial } from "../shared/engine";
 
+// Keep synthetic cycle responses inside Playwright routing. The service worker is tested separately.
+test.use({ serviceWorkers: "block" });
 test("completed match closes picks and drops stale deliveries at rollover", async ({ page }) => {
+  await page.addInitScript(() => {
+    Reflect.deleteProperty(Navigator.prototype, "serviceWorker");
+  });
   const ended = initial();
   ended.first = ended.current;
   ended.current = initial().current;

@@ -17,6 +17,7 @@ export const pages = [
 ];
 export const slug = (p: string) => p.toLowerCase().replaceAll(" ", "-");
 export type Game = {
+  savedOffline?: boolean;
   id: string;
   state: State;
   starts: number;
@@ -120,6 +121,7 @@ export function Directory({
   session?: { token: string; user: { name: string; role: string } };
   signin: ReactNode;
 }) {
+  const [offline, saveOffline] = useState(false);
   const [games, set] = useState<Game[]>([]),
     [results, history] = useState<Result[]>([]),
     [error, warn] = useState(""),
@@ -134,6 +136,7 @@ export function Directory({
       try {
         const [list, record] = await Promise.all([read("matches"), read("results")]);
         if (dead) return;
+        saveOffline(!!list.savedOffline);
         set(list.matches);
         history(record.results);
         warn("");
@@ -203,6 +206,7 @@ export function Directory({
   const account = page === "profile" || page === "my-predictions";
   return (
     <main className="wrap directory">
+      {offline && <p role="status">Offline · Showing last saved fixtures</p>}
       <div className="mast">
         <div>
           <small>FICTIONAL CRICKET / T20</small>
