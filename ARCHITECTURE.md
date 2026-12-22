@@ -28,14 +28,53 @@ sequenceDiagram
  H-->>C: 106
 ```
 
-The server serializes polls every 120 ms and shares one 64-row page per distinct match and cursor per poll. Each socket advances its own queued offset. Clients discard duplicates and reconnect with exponential jitter from the last contiguous delivery on gaps. A heartbeat detects dead peers. Bounded send queues can drop a slow connection. No notification race exists because every read uses committed rows. The client displays the latest 40 balls, reconciles totals from snapshots and never treats a chat or AI patch as a ball.
+The server serializes polls every 120 ms and shares one 64-row page per distinct match and cursor per poll. Each socket advances its own queued offset. Clients discard duplicates and reconnect with exponential jitter from the last contiguous delivery on gaps. A heartbeat detects dead peers. Bounded send queues can drop a slow connection. No notification race exists because every read uses committed rows. The client displays the selected cycle, reconciles totals from snapshots and never treats a chat or AI patch as a ball.
 
 ## Writes
 A 100 ms timer checks the due slot. A locked match row serializes concurrent writers. The engine applies one draw, records an immutable scoring event and updates the score projection and next due time in the same transaction. A later line can enrich the event JSON. Delivery numbers never reset. Each new match cycle gets fresh totals.
 
-Predictions take the same lock and verify the next unopened over. The fan, cycle, innings and over key prevents duplicate picks. A completed over settles open picks only. End of innings voids remaining incomplete targets. Standings aggregate points on demand and the browser refreshes after balls.
+Predictions take the same lock and verify the next unopened over. The match, fan, cycle, innings and over key prevents duplicate picks. A completed over settles open picks only. End of innings voids remaining incomplete targets. Standings aggregate points on demand and the browser refreshes after balls.
 
 ## AI, roles and trade-offs
 Scrypt and expiring bearer tokens guard fan actions. Server-side role lookup protects simulation. Only accepted chat persists. The provider selects a typed statistic or a constrained commentary line. The server controls names and numbers. A lease enables retries after failure, so billing may include repeated attempts. Validation and constrained language limit creative variation.
 
 The data model and indexes are in [DATABASE.md](docs/DATABASE.md). Polling trades predictable extra reads for simple recovery. The current chat and AI broadcasts are process-local. To scale, add gateways with Redis wakeups, preserve SQL replay, cache common tails and budget at least 50 MB of egress per 100,000 fans at 500 bytes per frame. The first actual limit depends on networking and memory. No scale-out claim is made.
+
+## PostgreSQL persistence
+
+```mermaid
+erDiagram
+    MATCHES ||--o{ BALLS : records
+    MATCHES ||--o{ RESULTS : archives
+    MATCHES ||--o{ PICKS : settles
+    MATCHES ||--o{ CHAT : scopes
+    FANS ||--o{ PICKS : makes
+    FANS ||--o{ CHAT : sends
+    FANS ||--o{ ATTEMPTS : limits
+```
+
+## Multi-match simulation
+
+```mermaid
+flowchart TD
+    Demo[Demo timer] --> Lock
+    Secondary[Secondary timer] --> Due[Up to two due fixtures] --> Lock
+    Lock[Lock selected match row] --> Check{Due and playable?}
+    Check -->|Yes| Play[Apply one delivery]
+    Check -->|No| Skip[Skip tick]
+    Play --> Tx[Store ball and state, settle picks, archive result if final]
+    Tx --> Commit[Commit before fan-out]
+```
+
+## Commentary generation
+
+```mermaid
+flowchart LR
+    Pending[Eligible ball] --> Lease[Claim with a 30 second lease]
+    Lease --> Choice[Model selects a factual variant]
+    Choice --> Valid{Validated?}
+    Valid -->|Yes| Save[Update by match and sequence]
+    Save --> Patch[Send commentary patch to room]
+    Valid -->|No| Retry[Wait for lease expiry]
+    Retry --> Pending
+```

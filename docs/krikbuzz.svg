@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 308" role="img" aria-labelledby="title">
+<title id="title">Krikbuzz Live — Follow every ball. Read the game.</title>
+<rect width="1200" height="308" rx="20" fill="#0d352e"/>
+<g fill="none" stroke="#487867" transform="translate(984 160) rotate(32)">
+<ellipse rx="308" ry="233"/><ellipse rx="263" ry="195"/><ellipse rx="216" ry="162" stroke-dasharray="6 9"/>
+<rect x="-32" y="-98" width="64" height="196" fill="#215246"/>
+<path d="M-48-72H48M-48 72H48" stroke="#dce8c4" stroke-width="2"/>
+<path d="M0 68L-140 34M0 68L-155-96M0 68L68-145M0 68L167 91M0 68L190-45" stroke="#88b199" stroke-width="2"/>
+<path d="M0 68L-90-191" stroke="#d5fb68" stroke-width="4"/><circle cx="-90" cy="-191" r="10" fill="#d5fb68"/>
+</g>
+<g fill="#d5fb68" font-family="monospace" font-weight="bold">
+<path d="M65 81h16l10-30 13 49 11-28 7 9h19" stroke="#d5fb68" stroke-linejoin="round" fill="none" stroke-width="6"/>
+<text x="165" y="85" font-size="20" letter-spacing="4">FOUR CITIES  /  T20</text>
+<text x="60" y="193" font-family="Georgia,serif" font-size="100" font-style="italic" fill="#faf7e9">Krikbuzz <tspan fill="#d5fb68">Live</tspan></text>
+<text x="66" y="249" font-size="25" font-weight="normal" fill="#f9f6ed">Follow every ball. Read the game.</text></g></svg>

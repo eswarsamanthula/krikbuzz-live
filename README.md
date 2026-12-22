@@ -1,26 +1,123 @@
-# Krikbuzz Live
-A mobile-first league of fictional T20 matches with a searchable fixture calendar, live rooms, archived results, team and player statistics, standings and fan accounts. Follow deliveries, catch up after losing connectivity and play points-only next-over predictions.
+![Krikbuzz Live — Follow every ball. Read the game.](docs/krikbuzz.svg)
 
-**Local build available. Public URL pending.** Local AI runs with llama.cpp. See [local inference](docs/LOCAL_AI.md). No real sporting event is represented.
+[![Continuous integration](https://github.com/eswarsamanthula/krikbuzz-live/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/eswarsamanthula/krikbuzz-live/actions/workflows/check.yml)
+![TypeScript](https://img.shields.io/badge/TypeScript-104c40)
+![React](https://img.shields.io/badge/React-104c40)
+![Node](https://img.shields.io/badge/Node.js-24-d5fb68)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-d5fb68)
+![Local inference](https://img.shields.io/badge/Qwen2.5-llama.cpp-104c40)
 
-![Local match centre](docs/screenshots/home1440.png)
+**Krikbuzz Live** is a mobile-first cricket scorebook for a fictional T20 league. Watch a chase, predict the next over, or ask who leads the innings. Every player, club, fixture and delivery is simulated.
 
-[Mobile home](docs/screenshots/home390.png) · [Analysis](docs/screenshots/analysis.png) · [League guide](docs/LEAGUE.md)
+**Local release · Public deployment pending**  
+[Run locally](#run-locally) · [Architecture](ARCHITECTURE.md) · [API](docs/API_CONTRACTS.md) · [Test evidence](docs/TEST_REPORT.md) · [Limitations](docs/KNOWN_LIMITATIONS.md)
 
-Open /#/match/demo for the original live room or /#/match/harbour for the second game. Direct historical links include the round number, for example /#/match/derby/1. Use the navigation to switch pages without losing an in-memory login. A full reload requires signing in again.
+![Four Cities fixture directory, captured locally](docs/screenshots/home1440.png)
 
-[Mobile light](docs/screenshots/light390.png) · [Mobile dark](docs/screenshots/dark390.png) · [Architecture](ARCHITECTURE.md) · [Feature status](docs/FEATURE_STATUS.md) · [Limitations](docs/KNOWN_LIMITATIONS.md)
+## Inside the scorebook
 
-## Local setup
-Use Node 24, npm and PostgreSQL 17. Run from the repository root.
+| Follow a fixture | Read the innings | Join the crowd |
+| --- | --- | --- |
+| Filter by date, team or player. Open a live room or revisit a completed round. | Compare strike rates, economy, fall of wickets, partnerships and scoring momentum. | Lock a runs bucket before the next over, climb the fan leaderboard and post moderated chat. |
 
-1. Run npm ci and copy .env.example to .env. Set POSTGRES_PASSWORD to a locally generated value and run docker compose up -d db, or supply your own isolated database.
-2. Set DATABASE_URL to the PostgreSQL connection URI for database krikbuzz. Compose uses user postgres on 127.0.0.1 port 55432. URL-encode the password. Generate JWT_SECRET with a cryptographically random value of at least 32 bytes. Never commit the file.
-3. Set PORT=4280 and ORIGIN=http://localhost:4280. Run npm run build then npm start. Visit http://localhost:4280 using this exact origin. Migrations run automatically. npm run dev starts a separate Vite client requiring its own matching ORIGIN for socket access.
-4. For an evaluator login, click Sign in → Create account. Use a unique disposable address such as fan-UNIQUE@example.org and a new random password of at least eight characters. Replace UNIQUE each time. Sign out and use that same login. There is no shared password or public admin.
-5. For optional hosted inference configure GROQ_API_KEY and a positive AI_DAILY_LIMIT only after checking the budget. GROQ_MODEL defaults to openai/gpt-oss-20b. Without these the score continues, commentary remains pending and Ask and chat fail closed.
+<p align="center">
+<img width="30%" src="docs/screenshots/home390.png" alt="Mobile match list">
+<img width="30%" src="docs/screenshots/mobile-live.png" alt="Dark scorecard">
+<img width="30%" src="docs/screenshots/analysis.png" alt="Match analysis">
+</p>
 
-## Checks
-Create a separate disposable database named kriktest. Set TEST_DATABASE_URL in .env to its URI. Tests truncate test tables. Run npm run check for lint, strict types, build and Vitest. With the server running, run npx playwright install and npx playwright test. Run node scripts/load.mjs to exercise raw sockets. Use node scripts/scan.mjs after staging and before pushing.
+[Light match centre](docs/screenshots/light1440.png) · [Dark match centre](docs/screenshots/dark1440.png) · [League guide](docs/LEAGUE.md)
 
-See [AI usage](docs/AI_USAGE_LOG.md), [test report](docs/TEST_REPORT.md), [performance](docs/PERFORMANCE_REPORT.md), [security](docs/SECURITY_REPORT.md), [deployment](docs/DEPLOYMENT.md) and [walkthrough](docs/WALKTHROUGH_GUIDE.md).
+## Cricket first, AI alongside
+
+The TypeScript engine owns every run, wicket and legal ball. **Qwen2.5 0.5B Instruct** runs locally through llama.cpp. A background worker asks the model to select a caption style and renders a verified line from the delivery. The ball reaches fans independently of inference.
+
+Ask the Match maps a question to a supported statistic. The server computes the answer from the selected innings. Moderation evaluates chat before publishing it. The model can misclassify a question or repeat a caption style. [Inference setup and constraints](docs/LOCAL_AI.md) · [AI usage log](docs/AI_USAGE_LOG.md)
+
+## Run locally
+
+Use Node.js 24, npm and PostgreSQL 17. Run commands from the repository root.
+
+```sh
+git clone https://github.com/eswarsamanthula/krikbuzz-live.git
+cd krikbuzz-live
+npm ci
+node -e "require('node:fs').copyFileSync('.env.example','.env',1)"
+```
+
+1. Set a random `POSTGRES_PASSWORD` in `.env` and run `docker compose up -d db`, or use a private existing database.
+2. Set `DATABASE_URL` for database `krikbuzz`. The included container uses user `postgres` on `127.0.0.1:55432`. URL-encode the password. Generate a fresh `JWT_SECRET` with `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`.
+3. Keep `PORT=4280` and `ORIGIN=http://localhost:4280` paired. For AI, follow the [model setup](docs/LOCAL_AI.md) and set `AI_PROVIDER=local` with `AI_DAILY_LIMIT=60000`. Leave hosted credentials blank. With the default zero limit, scores and picks work while AI is disabled.
+4. Run `npm run build` then `npm start`. Startup applies migrations and seeds missing fixtures. Open [localhost:4280](http://localhost:4280) in your browser.
+
+**Test login** — Choose Sign in → Create account. Use a disposable address at example.org and a unique password of at least eight characters. Sign out and sign in with the same credentials. Admin access requires a private database role change. There are no shared passwords.
+
+<details>
+<summary>Routes, configuration and repository map</summary>
+
+| Route | Purpose |
+| --- | --- |
+| `/#/match/demo` | Competition room, continuous simulation |
+| `/#/match/harbour` | Independent second stream |
+| `/#/match/derby/1` | Archived scorebook |
+| `/#/players` · `/#/standings` | League records |
+
+The [environment template](.env.example) includes the test connection, optional hosted model and reverse-proxy flags. Keep proxy trust disabled outside a controlled loopback proxy.
+
+| Path | Responsibility |
+| --- | --- |
+| [web](web) | React, Vite, Tailwind CSS and the socket client |
+| [shared](shared) | Scoring and innings transitions |
+| [server](server) | Fastify, raw ws, authentication, AI and scheduled ticks |
+| [server/sql](server/sql) | Ordered PostgreSQL migrations |
+| [tests](tests) · [e2e](e2e) · [scripts](scripts) | Vitest, Playwright and independent probes |
+| [docs](docs) | Technical reports and screenshots |
+
+</details>
+
+## How a ball travels
+
+```mermaid
+flowchart LR
+  Clock --> Engine --> DB[(PostgreSQL)]
+  DB --> Hub[WebSocket hub] --> Browser
+  Browser <-->|REST| API[Fastify]
+  API <--> DB
+  DB --> Worker --> Qwen
+  Worker --> DB
+  API --> Qwen
+```
+
+Each room keeps a monotonic sequence. Reconnecting clients send their last contiguous cursor. The hub reads committed rows in order and shares each replay batch among fans at the same position. [System, replay, inference and persistence diagrams](ARCHITECTURE.md) · [Database tables](docs/DATABASE.md)
+
+<details>
+<summary>HTTP and WebSocket reference</summary>
+
+| Method | Path |
+| --- | --- |
+| GET | `/api/health`, `/api/status`, `/api/matches`, `/api/results` |
+| POST | `/api/auth/signup`, `/api/auth/login` |
+| GET | `/api/matches/:id`, `/api/matches/:id/balls?since=0`, `/api/matches/:id/leaderboard` |
+| GET / POST | `/api/matches/:id/predictions`, `/api/matches/:id/chat` |
+| POST | `/api/matches/:id/ask`, `/api/matches/:id/simulate` (admin) |
+| WS | `/ws?matchId=demo&since=0` |
+
+[Payloads, authorization and errors](docs/API_CONTRACTS.md)
+
+</details>
+
+## Local evidence
+
+The two-minute multi-match baseline delivered all **2,300 receipts** across 50 local WebSocket clients. Median latency was 74 ms, p95 was 126 ms and maximum latency was 164 ms. These are loopback delivery measurements. AI latency is measured separately. [Benchmark conditions](docs/PERFORMANCE_REPORT.md)
+
+**Testing** — Create a disposable database named `kriktest` and set `TEST_DATABASE_URL`. Tests truncate fixture data there. Never use a shared database. Run `npm run check` for lint, build and Vitest. With the local server running, run `npx playwright install` then `npx playwright test`. Run `node scripts/scan.mjs` to scan tracked paths, staged changes and Git history for common secret patterns.
+
+## Release boundaries
+
+- **Privacy** — Keep secrets outside Git. Local inference keeps questions on the host. Hosted inference, if configured, sends input to the provider. Public chat is visible to other fans. [Security notes](docs/SECURITY_REPORT.md)
+- **Limits** — Fixed lineups, simplified dismissals, a bounded results window and process-local chat delivery. [Feature matrix](docs/FEATURE_STATUS.md)
+- **Roadmap** — Validate Linux capacity, rehearse restoration and verify public HTTPS, WSS, uptime and fan-out before release. [Deployment checklist](docs/DEPLOYMENT.md)
+
+Built for **India AI Open · Round 2 · Full Stack Developer**. The mandatory `demo` room remains available alongside the league.
+
+**Author** — [Eswar Samanthula](https://github.com/eswarsamanthula) · [License](LICENSE) — All rights reserved. Third-party dependencies retain their own licenses.
