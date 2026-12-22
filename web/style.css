@@ -182,3 +182,28 @@ nav.global{display:grid;grid-template-columns:repeat(5,auto);gap:0;justify-conte
 .global a:nth-child(9){letter-spacing:-.5px}
 .meta small{letter-spacing:.25px}
 }
+
+.fixture,.club{position:relative}
+.fixture .game{height:100%}
+.fixture .save,.club .save{position:absolute;right:8px;top:6px;color:var(--muted)}
+.fixture:has(.feature) .save{color:#dbff69}
+.save[aria-pressed=true]{color:#996100}
+.dark .save[aria-pressed=true]{color:#ffd681}
+.cardtop{padding-right:34px}
+.club h2{margin-right:26px}
+.utilities{display:flex;justify-content:flex-end;gap:5px}
+.utilities+nav{margin-top:0}
+summary{cursor:pointer;font-weight:bold}
+.player>div{font-weight:normal;padding:10px 0;white-space:normal}
+.player[open]{min-width:0}
+.ranking td:first-child,.ranking th:first-child{width:auto}
+.ranking td:nth-child(7){font:bold 12px monospace}
+@media(max-width:600px){
+.ranking{font-size:12px;table-layout:fixed}
+.ranking td,.ranking th{padding:9px 1px;white-space:normal}
+.ranking :is(th,td):first-child{width:23%}
+.ranking :is(th,td):nth-child(6){width:15%}
+.ranking :is(th,td):nth-child(7){width:20%}
+.cardtop{gap:4px}
+.cardtop small{font-size:10px}
+}

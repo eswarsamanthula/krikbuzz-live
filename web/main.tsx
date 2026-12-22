@@ -7,6 +7,8 @@ import { connect } from "./connect";
 import { Directory, type Game, pages, slug } from "./league";
 import "./style.css";
 
+import { Moments, Share, StarButton } from "./extras";
+
 const tabs = ["Commentary", "Scorecard", "Predict", "Standings", "Chat", "Ask", "Analysis", "Info"];
 type Session = { token: string; user: { role: string; name: string } };
 type Talk = { name: string; text: string; id: string };
@@ -505,6 +507,13 @@ function Screen({
                     </b>
                   </div>
                 )}
+                <div className="utilities">
+                  <StarButton
+                    item={"#/match/" + room + (archive ? "/" + archive : "")}
+                    label={room}
+                  />
+                  <Share />
+                </div>
                 <nav aria-label="Match centre">
                   {tabs.map((t, k) => (
                     <button
@@ -697,6 +706,7 @@ function Screen({
                   </article>
                   <aside>
                     {tab !== 2 && predictor}
+                    <Moments state={state} balls={balls} />
                     <section>
                       <small>IN THE BOOK</small>
                       <h2>Match notes</h2>

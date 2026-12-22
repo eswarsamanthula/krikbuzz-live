@@ -1,6 +1,8 @@
 import { ArrowUpRight, Radio, Search } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { notation, rate, type State, squads, teams } from "../shared/engine";
+import { leagueStats } from "../shared/stats";
+import { Leaders, Profile, StarButton, useSaved } from "./extras";
 export const pages = [
   "Home",
   "Matches",
@@ -46,47 +48,50 @@ function Card({ game: m, featured = false }: { game: Game; featured?: boolean })
     stage = status(m),
     scheduled = stage === "Upcoming";
   return (
-    <a className={featured ? "game feature" : "game"} href={link(m)}>
-      <div className="cardtop">
-        <small className={stage === "Live" ? "liveflag" : ""}>
-          {stage === "Live" && <Radio size={14} />}
-          {stage.toUpperCase()}
-        </small>
-        <small>
-          {featured ? "FEATURED  /  " : ""}T20 · {m.id.toUpperCase()}
-          {m.archive ? " / " + m.archive : ""}
-        </small>
-        <ArrowUpRight size={18} />
-      </div>
-      {s.sides.map((id, k) => {
-        const inn = k + 1 === i.innings ? i : s.first;
-        return (
-          <div key={id} className="side">
-            <Crest id={id} />
-            <b>{teams[id]}</b>
-            <span>
-              {scheduled ? (
-                ""
-              ) : inn ? (
-                <>
-                  {inn.runs}/{inn.wickets} <em>({notation(inn.legal)})</em>
-                </>
-              ) : (
-                "Yet to bat"
-              )}
-            </span>
-          </div>
-        );
-      })}
-      <div className="outcome">
-        {s.result ||
-          (scheduled
-            ? day(m.starts) + " · " + time(m.starts)
-            : s.first
-              ? "Need " + (s.first.runs + 1 - i.runs) + " from " + (120 - i.legal) + " balls"
-              : "First innings · CRR " + rate(i.runs, i.legal))}
-      </div>
-    </a>
+    <div className="fixture">
+      <StarButton item={link(m)} label={m.id + (m.archive ? " " + m.archive : "")} />
+      <a className={featured ? "game feature" : "game"} href={link(m)}>
+        <div className="cardtop">
+          <small className={stage === "Live" ? "liveflag" : ""}>
+            {stage === "Live" && <Radio size={14} />}
+            {stage.toUpperCase()}
+          </small>
+          <small>
+            {featured ? "FEATURED  /  " : ""}T20 · {m.id.toUpperCase()}
+            {m.archive ? " / " + m.archive : ""}
+          </small>
+          <ArrowUpRight size={18} />
+        </div>
+        {s.sides.map((id, k) => {
+          const inn = k + 1 === i.innings ? i : s.first;
+          return (
+            <div key={id} className="side">
+              <Crest id={id} />
+              <b>{teams[id]}</b>
+              <span>
+                {scheduled ? (
+                  ""
+                ) : inn ? (
+                  <>
+                    {inn.runs}/{inn.wickets} <em>({notation(inn.legal)})</em>
+                  </>
+                ) : (
+                  "Yet to bat"
+                )}
+              </span>
+            </div>
+          );
+        })}
+        <div className="outcome">
+          {s.result ||
+            (scheduled
+              ? day(m.starts) + " · " + time(m.starts)
+              : s.first
+                ? "Need " + (s.first.runs + 1 - i.runs) + " from " + (120 - i.legal) + " balls"
+                : "First innings · CRR " + rate(i.runs, i.legal))}
+        </div>
+      </a>
+    </div>
   );
 }
 
@@ -165,14 +170,9 @@ export function Directory({
     ...archive,
   ];
   const title = pages.find((p) => slug(p) === page);
-  const board = teams
-    .map((name, id) => {
-      const played = results.filter((r) => r.sides.includes(id));
-      const won = played.filter((r) => r.state.result.startsWith(name)).length;
-      const tied = played.filter((r) => r.state.result === "Tie").length;
-      return { name, id, played: played.length, won, tied, points: 2 * won + tied };
-    })
-    .sort((a, b) => b.points - a.points);
+  const { table: board, players: profiles } = leagueStats(results);
+  const saved = useSaved();
+  const [favorites, only] = useState(false);
   const lookup = (
     <label className="lookup">
       <Search size={18} />
@@ -189,6 +189,7 @@ export function Directory({
   const days = Array.from(new Set(all.map(stamp))).sort((a, b) => Date.parse(a) - Date.parse(b));
   const visible = all.filter(
     (m) =>
+      (!favorites || saved.has(link(m)) || m.state.sides.some((id) => saved.has("team" + id))) &&
       (!filter || filter === status(m)) &&
       (!date || stamp(m) === date) &&
       matches([m.id, ...m.state.sides.flatMap((id) => [teams[id], ...squads[id]])].join(" ")),
@@ -261,11 +262,12 @@ export function Directory({
       ) : page === "standings" ? (
         <>
           <h2>Four Cities T20</h2>
+          <p>Last five from newest · W win, L loss, T tie</p>
           <p>Latest {results.length} completed games · 2 points per win, 1 per tie</p>
-          <table>
+          <table className="ranking">
             <thead>
               <tr>
-                {["Club", "P", "W", "L", "T", "Pts"].map((x) => (
+                {["Club", "P", "W", "L", "T", "NRR", "Form", "Pts"].map((x) => (
                   <th key={x}>{x}</th>
                 ))}
               </tr>
@@ -278,6 +280,8 @@ export function Directory({
                   <td>{b.won}</td>
                   <td>{b.played - b.won - b.tied}</td>
                   <td>{b.tied}</td>
+                  <td>{b.nrr?.toFixed(2) ?? "—"}</td>
+                  <td>{b.form || "—"}</td>
                   <td>
                     <b>{b.points}</b>
                   </td>
@@ -285,6 +289,7 @@ export function Directory({
               ))}
             </tbody>
           </table>
+          <Leaders players={profiles} />
           <a href="#/results">View results →</a>
         </>
       ) : page === "teams" || page === "players" ? (
@@ -300,6 +305,7 @@ export function Directory({
               const fixture = games.find((m) => m.state.sides.includes(id) && !m.state.result);
               return (
                 <section className="club" key={name}>
+                  <StarButton item={"team" + id} label={name} />
                   <h2>
                     <Crest id={id} /> {name}
                   </h2>
@@ -324,7 +330,13 @@ export function Directory({
                             balls = bat.reduce((s, b) => s + b.balls, 0);
                           return (
                             <tr key={n}>
-                              <td>{n}</td>
+                              <td>
+                                <Profile
+                                  player={
+                                    profiles.find((x) => x.name === n) as (typeof profiles)[number]
+                                  }
+                                />
+                              </td>
                               <td>{runs}</td>
                               <td>{balls ? ((runs * 100) / balls).toFixed(1) : "—"}</td>
                               <td>
@@ -360,6 +372,9 @@ export function Directory({
             </section>
           )}
           <div className="days">
+            <button type="button" aria-pressed={favorites} onClick={() => only(!favorites)}>
+              ★ Favorites
+            </button>
             {["", ...days].map((d) => (
               <button type="button" key={d} aria-pressed={date === d} onClick={() => choose(d)}>
                 {!d ? "All dates" : d === day(Date.now()) ? "Today" : d.slice(0, -5)}
