@@ -1,7 +1,16 @@
-# Feature status
-Working locally • fictional T20 scoreboard, continuous match cycles, authentication, role enforcement, next-over picks and receipts, standings, socket replay, mobile UI, light and dark themes, cached-in-memory account session and offline recovery.
+# Feature evidence
 
-Verified locally with Qwen through llama.cpp • accepted chat, HTTP 422 blocking, caption selection, Ask intents, 50 simultaneous clients and database restoration. Public deployment and hosted inference remain unverified. No offline scorecard cache, push, voice, innings summary or Redis scale-out. Bonus and competitive extension work held at the mandatory gate.
+| Area | Local status | Outstanding checks |
+| --- | --- | --- |
+| Authentication and admin controls | Automated login, signup and role checks | Production accounts and proxy limits |
+| Simulator, persisted deliveries and replay | Two continuous rooms, scheduled fixtures, results and reconnect tests | Public WSS and sustained uptime |
+| Fan predictions and chat | Isolation, duplicate prevention, settlement and moderation covered | Public multi-user traffic |
+| League experience | Search, dates, browser-local favorites, share links, player details, team NRR, recent form, leaders and key deliveries | Wider device review |
+| AI | Qwen captions, Ask intents, moderation and on-demand story selection | Model accuracy beyond the small probe |
+| Innings summaries | Three verified observations and a Qwen-selected lead on demand | No automatic summary job at innings end |
+| Offline | Public scorecard restored in Chromium after reload | Verify other browsers and device installation |
+| Voice | Browser recognition, editable transcript before sending | Actual microphone recognition unverified |
+| Wicket alerts | VAPID, subscription API and service-worker handler | Actual external delivery unverified |
+| Redis | Deferred | Needed for distributed chat and AI broadcasts |
 
-
-The multi-match upgrade adds the searchable directory, schedules, series, results, teams, players, league table, account views, match analysis and lineup pages. See LEAGUE.md for scope and timing.
+All scores are simulated. No cloud resources or public endpoint are part of this release.

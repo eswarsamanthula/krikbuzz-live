@@ -10,7 +10,7 @@ All public checks pending. The competition matrix uses demo. The same endpoints 
 |M5 • 10|chat, llm, attempts, chat history|scripted and local model moderation, sixth request|live multilingual abuse, 422, 429 and two viewers|
 |M6 • 18|ai, llm, pending lease and typed facts|20 local model calls, fixtures, bad response and timeout|check real outputs, latency, quotas, costs|
 |M7 • 15|web/main, style, native dialog|Playwright matrix and offline recovery|manual keyboard, assistive technology, production UI|
-|G1, G2|deferred|no two-node or summary claims|hold until core passes|
-|Bonus|deferred|no PWA, voice or push claims|test actual public origin before claiming|
+|G1, G2|Redis deferred, local on-demand innings summaries|real Qwen selection and three verified facts|check hosted latency and exact rubric|
+|Bonus|offline public scorecard, voice input and opt-in push|Chromium offline reload and subscription tests|verify speech, external delivery and HTTPS|
 
 Submission requires genuine commits on actual working days, no credentials, complete setup and AI disclosure, public working links, and owner review of the declaration. No automatic future commits.

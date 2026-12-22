@@ -28,11 +28,28 @@
 
 [Light match centre](docs/screenshots/light1440.png) · [Dark match centre](docs/screenshots/dark1440.png) · [League guide](docs/LEAGUE.md)
 
+<details>
+<summary>Watch the 12-second tour and explore more screens</summary>
+
+![Screen capture of match selection, a delivery and a real Qwen answer](docs/screenshots/tour.gif)
+
+[Full scorecard](docs/screenshots/scorecard-full.png) · [Schedule](docs/screenshots/schedule.png) · [Player records](docs/screenshots/players.png) · [Standings](docs/screenshots/standings.png) · [Ask the Match](docs/screenshots/ask.png) · [AI brief](docs/screenshots/brief.png)
+
+</details>
+
+Star teams or fixtures on your device and share a direct match link. Expand a player to see recent scores, or compare net run rate, form and tournament leaders. The chase estimate uses 1,000 simulated finishes. [Calculation notes](docs/LEAGUE.md)
+
+Previously visited public scorecards can reopen offline. Voice dictation depends on browser support. Wicket notifications are opt-in and require VAPID configuration. [Setup and limits](docs/DEPLOYMENT.md)
+
 ## Cricket first, AI alongside
 
 The TypeScript engine owns every run, wicket and legal ball. **Qwen2.5 0.5B Instruct** runs locally through llama.cpp. A background worker asks the model to select a caption style and renders a verified line from the delivery. The ball reaches fans independently of inference.
 
 Ask the Match maps a question to a supported statistic. The server computes the answer from the selected innings. Moderation evaluates chat before publishing it. The model can misclassify a question or repeat a caption style. [Inference setup and constraints](docs/LOCAL_AI.md) · [AI usage log](docs/AI_USAGE_LOG.md)
+
+### What changed the game?
+
+Open **Ask** after signing in. Qwen selects a focus from batting, bowling or tempo. The brief lists the supporting figures, a candidate turning point with the score before and after, and the delivery number. Completed innings and archived results have on-demand summaries. Statistics and report wording are rendered by code. Responses are cached per match, round, innings and over.
 
 ## Run locally
 
@@ -100,6 +117,8 @@ Each room keeps a monotonic sequence. Reconnecting clients send their last conti
 | GET | `/api/matches/:id`, `/api/matches/:id/balls?since=0`, `/api/matches/:id/leaderboard` |
 | GET / POST | `/api/matches/:id/predictions`, `/api/matches/:id/chat` |
 | POST | `/api/matches/:id/ask`, `/api/matches/:id/simulate` (admin) |
+| GET / POST | `/api/matches/:id/alerts` for optional Web Push |
+| POST | `/api/matches/:id/insights` for a grounded brief |
 | WS | `/ws?matchId=demo&since=0` |
 
 [Payloads, authorization and errors](docs/API_CONTRACTS.md)
@@ -108,7 +127,7 @@ Each room keeps a monotonic sequence. Reconnecting clients send their last conti
 
 ## Local evidence
 
-The two-minute multi-match baseline delivered all **2,300 receipts** across 50 local WebSocket clients. Median latency was 74 ms, p95 was 126 ms and maximum latency was 164 ms. These are loopback delivery measurements. AI latency is measured separately. [Benchmark conditions](docs/PERFORMANCE_REPORT.md)
+The December 22 release run delivered all **2,250 receipts** across 50 local WebSocket clients in two minutes. Median latency was 68 ms, p95 was 129 ms and maximum latency was 147 ms. All 45 sampled deliveries had saved captions on follow-up. These are loopback delivery measurements. AI latency is measured separately. [Benchmark conditions](docs/PERFORMANCE_REPORT.md)
 
 **Testing** — Create a disposable database named `kriktest` and set `TEST_DATABASE_URL`. Tests truncate fixture data there. Never use a shared database. Run `npm run check` for lint, build and Vitest. With the local server running, run `npx playwright install` then `npx playwright test`. Run `node scripts/scan.mjs` to scan tracked paths, staged changes and Git history for common secret patterns.
 

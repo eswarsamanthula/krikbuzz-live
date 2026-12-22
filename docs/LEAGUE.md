@@ -17,3 +17,12 @@ Two repeaters run at different cadences. Demo targets 2.6 seconds, harbour 5.2 s
 ## Reproducing checks
 
 Use a private, disposable PostgreSQL test database named kriktest for npm run check. With the built local server and model running, run npx playwright test, node scripts/browser-local.mjs and node scripts/league-probe.mjs. The latter two create disposable users and require live local inference. Set LOCAL_PORT=4281 for the alternate local review server. To repeat the two-minute cohort set BASE_URL to the local origin, COHORTS to 50 and LOAD_MS to 120000 before running node scripts/load.mjs.
+
+
+## Statistics and favorites
+
+Net run rate is six times total runs scored divided by legal balls faced minus six times runs conceded divided by legal balls bowled. All-out innings use 120 balls. Teams sort on points, then NRR. Form shows up to five recent results, newest first. Player cards show batting totals, highest score, recent scores and bowling figures within the same 100-result window.
+
+During a chase the browser runs 1,000 simulated finishes from the current runs, wickets, legal ball count and free-hit flag. A fixed xorshift32 seed of 71797 feeds the engine draw distribution. Each trial ends at the target, ten wickets or 120 legal balls. The estimate is the fraction reaching the target. Ties are excluded from wins. This is a simulation estimate with no historical team-strength calibration.
+
+Stars persist in localStorage on the current origin. Team stars also surface matching games under Favorites. A repeating room link follows the live game. Share an archived result to pin a completed round.

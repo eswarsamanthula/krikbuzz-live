@@ -19,3 +19,6 @@ Send JSON. Protected calls need Authorization Bearer with a signed login token. 
 |GET /api/status|none|last commit observation, max interval, errors and stall flag|
 
 400 invalid input, 401 missing login, 403 not admin, 404 unknown match, 409 duplicate or locked, 422 blocked content, 429 rate limited, 503 provider unavailable.
+
+
+POST /api/matches/:id/insights requires a bearer token and JSON with innings (1 or 2) and optional completed cycle. It returns the snapshot sequence, three facts, the model-selected angle, a candidate delivery and cache flag. HTTP 429 signals recent commentary or another brief has priority. GET /api/matches/:id/alerts exposes a public VAPID key when configured. POST accepts an authenticated action of status, enable or disable and the browser subscription in device.

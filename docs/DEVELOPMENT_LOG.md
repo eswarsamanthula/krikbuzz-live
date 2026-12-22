@@ -46,3 +46,6 @@ Match isolation stage. Additive migration for match scope, two repeaters, finite
 
 
 Verified origin/main 9a85940b3a20987a31353943710201964530d743 and green CI. Built hash navigation, score analysis, account and league directories. Recovered a real timed-out caption by prioritizing eligible deliveries by timestamp. Updated the retry regression to keep the actual failed attempt count.
+
+
+December 22 · 476dbb2 introduced the README and diagrams. c96d690 added favorites, profiles and league calculations. c02453a introduced local AI briefs, offline scorecards, speech input and push. Follow-up testing separated controlled Playwright routes from the offline service worker and reduced local commentary output to one constrained token. The gallery uses actual synthetic match captures. No public deployment or competition submission.

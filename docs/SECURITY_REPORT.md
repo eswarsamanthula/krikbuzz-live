@@ -6,3 +6,6 @@ Production dependency audit returned zero known vulnerabilities on Dec 21. scrip
 - Parameterized SQL and typed Ask with no model-supplied SQL. Chat passes as plain React text. No raw request logs. Model requests contain message text or public fixture facts. Do not enter private information.
 - Operator provisions admins only by updating a verified account UUID in a private DB console. No public admin login. Use least-privilege runtime roles with separate migration ownership in production. Local development owner is not a suitable production identity.
 - Residual risks include full-history REST memory demand, socket churn, malicious registrations, upstream model errors, log and backup retention and single-host failure. Add edge limits and rehearse restoration before release.
+
+
+December 22 review · npm audit reported zero known vulnerabilities. Push endpoints and subscription keys are private. The app limits destinations to configured browser vendor hosts and uses a separate protected VAPID key. Cache tests check that auth, chat, picks, Ask, brief and alert paths are absent. These checks do not constitute a penetration test.

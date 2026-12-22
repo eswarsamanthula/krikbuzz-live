@@ -5,3 +5,6 @@ Runtime AI is separate. The Groq adapter sends bounded chat text, questions or p
 
 
 Codex extended the existing application and added multi-room tests. A real local Qwen score probe returned demo 129/4 at sequence 1440, harbour 73/1 at 53 and archived derby 84/10 at 196. Each was checked against the delivery returned for that sequence. An accepted harbour message remained absent from demo.
+
+
+December 22 · Codex revised presentation, scoring analytics, optional browser integrations and model scheduling. The gallery captured real llama.cpp responses including the focused brief, first innings summary and a post-match report. The three story choices use recorded batting, bowling and tempo. Local commentary now requests one grammar-constrained letter. Server code validates the selection. An overloaded test produced a 503 and was retained as a limitation in the test report.

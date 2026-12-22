@@ -23,3 +23,22 @@ Real isolated probe means/maxima in ms were 1942/2267 commentary, 1570/2241 inte
 
 
 Multi-match run on the local review copy with two live rooms and the previous app sharing the same machine. Demo sequences 1414 to 1459, 50 clients, 121462 ms, 2300 receipts, no omissions, duplicates or reordering. Median 74 ms, p95 126 ms, p99 156 ms, maximum 164 ms. Replay 38 ms. Maximum sampled interval 2712 ms. One timed-out caption was recovered with the revised lease ordering. All 46 lines were verified later. The earlier single-room maximum was 134 ms under a different workload. No causal or production inference.
+
+## December 22 local release
+
+Windows on an i5-1334U with 16 GB RAM, Node 24, PostgreSQL 17 and Qwen Q5_K_M with two CPU threads. Two rooms were active, with 50 clients on demo. The test batches included browser and AI probes. These samples are not public measurements or a long-duration capacity forecast.
+
+| Sample | Before compact caption output | Final release after restart |
+| --- | ---: | ---: |
+| Measured client span | 181744 ms | 121251 ms |
+| Receipts | 3350 / 3350 | 2250 / 2250 |
+| Median / p95 / p99 / max in ms | 82 / 153 / 242 / 248 | 68 / 129 / 133 / 147 |
+| Replay through high cursor | 105 ms | 36 ms |
+| Maximum sampled ball gap | 2765 ms | 2701 ms |
+| Eligible queue at endpoints | 218 to 196 | 206 to 119 |
+
+No gaps, duplicate receipts or reordering within either window. Demo sequences 1763 through 1807 all had saved captions at the follow-up read. The queue includes imported older deliveries and excludes intentionally uncaptioned historical seed games. There was a planned process restart between runs. The two windows have different overlapping workloads.
+
+Over the final 121.82-second resource interval, llama-server used 149.12 CPU seconds (1.22 logical cores) and Node used 10.55 (0.087 cores). Lifetime peak working sets were 503.7 MiB and 143.6 MiB respectively. PostgreSQL and OS are excluded from those process measurements. PostgreSQL database size rose from 10677395 to 10767507 bytes (+88 KiB) while 69 deliveries were added across rooms and old captions were filled. Allocated pages, indexes, chat and test users also affect this delta.
+
+Real local provider probe means / maxima in ms were 222 / 389 for six captions, 644 / 1017 for nine intents and 666 / 838 for five moderation decisions. During the load window, browser timings for successful requests including UI overhead were 3958 ms for a brief, 3353 ms for an archived report, 82 ms for its cache hit and 2554 ms for a first innings summary. These exclude any delay waiting for an idle window. Prefer 4 sustained vCPUs and 8 GiB for Linux validation. Cost and student eligibility remain separate deployment checks.
