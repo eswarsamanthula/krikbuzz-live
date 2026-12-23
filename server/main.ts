@@ -11,6 +11,7 @@ import { hub } from "./hub";
 import { insights } from "./insights";
 import { provider } from "./llm";
 import { predictions } from "./picks";
+import { real } from "./real";
 
 const env = config.parse(process.env);
 const db = new pg.Pool({ connectionString: env.DATABASE_URL });
@@ -24,6 +25,7 @@ await migrate(db);
 await fixtures(db);
 const api = app();
 feed(api, db);
+real(api);
 predictions(api, db);
 auth(api, db, env.JWT_SECRET);
 const broadcast = hub(api, db, env.ORIGIN);

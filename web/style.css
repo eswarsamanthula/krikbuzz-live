@@ -214,3 +214,12 @@ summary{cursor:pointer;font-weight:bold}
 .brief li{margin:6px 0}
 article form details{margin:0 0 14px}
 .utilities{flex-wrap:wrap;align-items:center}
+
+nav.modes{display:flex;gap:5px;align-items:center;margin:0 auto;padding:5px 0 10px;border:none;background:transparent}
+.modes a{padding:9px 15px;font-size:14px;font-weight:bold;color:#dcebe1;border-radius:20px}
+.modes a[aria-current]{background:#dbff69;color:#102f29}
+.real p a,.real>a{text-decoration:underline}
+.real .mast input{max-width:325px}
+.real .cards{margin-top:22px}
+.real .side span{flex-shrink:0}
+.real .club{margin-top:18px}

@@ -7,12 +7,20 @@
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-d5fb68)
 ![Local inference](https://img.shields.io/badge/Qwen2.5-llama.cpp-104c40)
 
-**Krikbuzz Live** is a mobile-first cricket scorebook for a fictional T20 league. Watch a chase, predict the next over, or ask who leads the innings. Every player, club, fixture and delivery is simulated.
+**Krikbuzz Live** is a mobile-first cricket scorebook for a fictional T20 league. Watch a chase, predict the next over, or ask who leads the innings. Every league player, club, fixture and delivery is simulated. The separate Real Cricket view displays attributed third-party records.
 
 **Local release · Public deployment pending**  
 [Run locally](#run-locally) · [Architecture](ARCHITECTURE.md) · [API](docs/API_CONTRACTS.md) · [Test evidence](docs/TEST_REPORT.md) · [Limitations](docs/KNOWN_LIMITATIONS.md)
 
 ![Four Cities fixture directory, captured locally](docs/screenshots/home1440.png)
+
+## Real Cricket
+
+[Open the separate results view](http://localhost:4280/#/real) after starting the local server. Run `npm run real:refresh` to import the official seven-day Cricsheet JSON archive. This is a historical snapshot. Innings totals are derived from recorded deliveries. Data from [Cricsheet](https://cricsheet.org/) is available under the [Open Data Commons Attribution License](https://opendatacommons.org/licenses/by/1-0/).
+
+Live and upcoming listings require an optional private CricketData free key. These listings are delayed and have only been tested with synthetic responses. Real matches have no simulated predictions, AI captions, or socket ticks. [Provider permissions, setup and limits](docs/REAL_CRICKET.md)
+
+[Desktop results](docs/screenshots/real1280.png) · [Mobile results](docs/screenshots/real390.png) · [Real innings detail](docs/screenshots/real-detail.png)
 
 ## Inside the scorebook
 
@@ -112,6 +120,7 @@ Each room keeps a monotonic sequence. Reconnecting clients send their last conti
 
 | Method | Path |
 | --- | --- |
+| GET | `/api/real` · isolated attributed provider listings |
 | GET | `/api/health`, `/api/status`, `/api/matches`, `/api/results` |
 | POST | `/api/auth/signup`, `/api/auth/login` |
 | GET | `/api/matches/:id`, `/api/matches/:id/balls?since=0`, `/api/matches/:id/leaderboard` |

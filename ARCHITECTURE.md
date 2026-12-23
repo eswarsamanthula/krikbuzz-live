@@ -85,3 +85,8 @@ flowchart LR
 The authenticated insights route reads the requested cycle and its deliveries through a fixed sequence. It defers new work when recent captions are outstanding, allows one uncached request per process at a time and enforces a four-second gap. It keeps at most 160 entries, keyed by match, cycle, innings, completed over, completion state and result. A brief may trail live play within the same over. There is no preemption of inference already in flight.
 
 After a committed wicket the simulator schedules notification delivery separately. Subscription data is stored in wicket_alerts. A network-first service worker saves the static shell and selected public GET responses. Private endpoints and bearer-authenticated requests bypass it.
+
+
+## Separate real-data path
+
+The hash route /#/real reads GET /api/real. Providers return a common Feed with its source, last retrieval, messages and normalized games. Cricsheet is imported offline by a separate process. CricketData is fetched on demand only when a key is configured locally. Server files under .local/real are independent of PostgreSQL. No provider runs inside the scoring loop, socket reader, AI worker or migration transaction. The service worker excludes /api/real. See [provider notes](docs/REAL_CRICKET.md).

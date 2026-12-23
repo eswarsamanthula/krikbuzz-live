@@ -11,6 +11,8 @@ import { Alerts } from "./alerts";
 import { Briefing, Voice } from "./brief";
 import { Moments, Share, StarButton } from "./extras";
 
+import { Real } from "./real";
+
 const tabs = ["Commentary", "Scorecard", "Predict", "Standings", "Chat", "Ask", "Analysis", "Info"];
 type Session = { token: string; user: { role: string; name: string } };
 type Talk = { name: string; text: string; id: string };
@@ -362,19 +364,31 @@ function Screen({
             signin
           )}
         </div>
-        <nav className="global wrap" aria-label="League">
-          {pages.map((name) => (
-            <a
-              key={name}
-              href={"#/" + slug(name)}
-              aria-current={slug(name) === page ? "page" : undefined}
-            >
-              {name}
-            </a>
-          ))}
+        <nav className="modes wrap" aria-label="Cricket source">
+          <a href="#/home" aria-current={page !== "real" ? "page" : undefined}>
+            Simulated League
+          </a>
+          <a href="#/real" aria-current={page === "real" ? "page" : undefined}>
+            Real Cricket
+          </a>
         </nav>
+        {page !== "real" && (
+          <nav className="global wrap" aria-label="League">
+            {pages.map((name) => (
+              <a
+                key={name}
+                href={"#/" + slug(name)}
+                aria-current={slug(name) === page ? "page" : undefined}
+              >
+                {name}
+              </a>
+            ))}
+          </nav>
+        )}
       </header>
-      {!match ? (
+      {page === "real" ? (
+        <Real id={room} />
+      ) : !match ? (
         <Directory page={page} session={session} signin={signin} />
       ) : (
         <>

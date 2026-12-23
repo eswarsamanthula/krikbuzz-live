@@ -8,3 +8,6 @@ Codex extended the existing application and added multi-room tests. A real local
 
 
 December 22 · Codex revised presentation, scoring analytics, optional browser integrations and model scheduling. The gallery captured real llama.cpp responses including the focused brief, first innings summary and a post-match report. The three story choices use recorded batting, bowling and tempo. Local commentary now requests one grammar-constrained letter. Server code validates the selection. An overloaded test produced a 503 and was retained as a limitation in the test report.
+
+
+Codex researched provider licenses and added Real Cricket navigation, adapters and tests. No generated match facts or inference are used in this section.

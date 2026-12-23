@@ -22,3 +22,6 @@ Send JSON. Protected calls need Authorization Bearer with a signed login token. 
 
 
 POST /api/matches/:id/insights requires a bearer token and JSON with innings (1 or 2) and optional completed cycle. It returns the snapshot sequence, three facts, the model-selected angle, a candidate delivery and cache flag. HTTP 429 signals recent commentary or another brief has priority. GET /api/matches/:id/alerts exposes a public VAPID key when configured. POST accepts an authenticated action of status, enable or disable and the browser subscription in device.
+
+
+GET /api/real returns feeds with source, updated (Unix milliseconds or null), optional message and games. IDs use separate cs- and cd- prefixes. Match detail pages use the same normalized records. Empty or unavailable sources never fall back to league data.

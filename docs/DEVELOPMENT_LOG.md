@@ -49,3 +49,6 @@ Verified origin/main 9a85940b3a20987a31353943710201964530d743 and green CI. Buil
 
 
 December 22 · 476dbb2 introduced the README and diagrams. c96d690 added favorites, profiles and league calculations. c02453a introduced local AI briefs, offline scorecards, speech input and push. Follow-up testing separated controlled Playwright routes from the offline service worker and reduced local commentary output to one constrained token. The gallery uses actual synthetic match captures. No public deployment or competition submission.
+
+
+Real Cricket stage · Added isolated providers, local cache, test fixtures and separate navigation. No new migration or cloud service. Cricsheet records are stored outside Git. CricketData credentials were unavailable.
