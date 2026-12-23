@@ -18,4 +18,4 @@ All scores are simulated. No cloud resources or public endpoint are part of this
 
 ## Optional real cricket
 
-The separate results directory supports provider filters, search and linked details. The official Cricsheet archive supplied completed matches. CricketData live and fixture paths have synthetic contract coverage only. The required fictional league remains independent.
+The separate results directory supports provider filters, search and linked details. The official Cricsheet archive supplied completed matches. CricketData returned 82 upcoming fixtures and 126 results. The live tab had no active games during verification. In-progress scores have synthetic test coverage. The required fictional league remains independent.

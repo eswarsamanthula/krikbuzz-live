@@ -29,3 +29,32 @@ test("source switch and archive navigation stay outside the fictional room", asy
   await page.getByRole("link", { name: "Simulated League" }).click();
   await expect(page.locator(".directory .feature")).toBeVisible();
 });
+
+test("delayed feed shows live scores and nearest upcoming dates first", async ({ page }) => {
+  // Synthetic browser fixtures only.
+  const game = { teams: ["Test North", "Test South"], date: "2026-01-03", stage: "Upcoming" };
+  await page.route("**/api/real", (route) =>
+    route.fulfill({
+      json: {
+        feeds: [
+          {
+            source: "CricketData",
+            updated: Date.now(),
+            games: [
+              { ...game, id: "cd-later" },
+              { ...game, id: "cd-next", date: "2026-01-02" },
+              { ...game, id: "cd-playing", stage: "Live", scores: ["42/1 (6)", ""] },
+            ],
+          },
+        ],
+      },
+    }),
+  );
+  await page.goto("/#/real");
+  await page.getByRole("button", { name: "Upcoming", exact: true }).click();
+  await expect(page.locator(".real .game").first()).toHaveAttribute("href", "#/real/cd-next");
+  await page.getByRole("button", { name: "Live", exact: true }).click();
+  await expect(page.locator(".real .game")).toHaveCount(1);
+  await page.locator(".real .game").click();
+  await expect(page.locator(".real .club")).toContainText("42/1 (6)");
+});

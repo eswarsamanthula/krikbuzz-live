@@ -100,6 +100,7 @@ export function Real({ id }: { id: string }) {
       g.stage === tab &&
       [...g.teams, g.competition].join(" ").toLowerCase().includes(query.toLowerCase().trim()),
   );
+  if (tab === "Upcoming") games.sort((a, b) => a.g.date.localeCompare(b.g.date));
   return (
     <main className="wrap directory real">
       <div className="mast">

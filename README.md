@@ -18,7 +18,7 @@
 
 [Open the separate results view](http://localhost:4280/#/real) after starting the local server. Run `npm run real:refresh` to import the official seven-day Cricsheet JSON archive. This is a historical snapshot. Innings totals are derived from recorded deliveries. Data from [Cricsheet](https://cricsheet.org/) is available under the [Open Data Commons Attribution License](https://opendatacommons.org/licenses/by/1-0/).
 
-Live and upcoming listings require an optional private CricketData free key. These listings are delayed and have only been tested with synthetic responses. Real matches have no simulated predictions, AI captions, or socket ticks. [Provider permissions, setup and limits](docs/REAL_CRICKET.md)
+Live and upcoming listings require an optional private CricketData free key. The delayed feed returned genuine fixtures and results in local testing. No match was live during the check. Real matches have no simulated predictions, AI captions, or socket ticks. [Provider permissions, setup and limits](docs/REAL_CRICKET.md)
 
 [Desktop results](docs/screenshots/real1280.png) · [Mobile results](docs/screenshots/real390.png) · [Real innings detail](docs/screenshots/real-detail.png)
 
