@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { tick } from "../server/feed";
-import { fixtures } from "../server/fixtures";
+import { ensureSchedule, fixtures } from "../server/fixtures";
 import { delivery, initial, play } from "../shared/engine";
 import { database } from "./database";
 
@@ -32,6 +32,35 @@ test("multi-run extras preserve free hit and rotate on completed runs", () => {
   const b = play(a, { bat: 0, extra: "wide", extraRuns: 2 }).state;
   expect(b.current).toMatchObject({ runs: 7, legal: 0, free: true, strike: 1 });
   expect(play(b, { bat: 0, wicket: true }).ball.wicket).toBe(false);
+});
+test("rolling schedule keeps three upcoming fixtures", async () => {
+  const db = await database();
+  try {
+    await fixtures(db);
+    await ensureSchedule(db);
+    const upcoming = async () =>
+      (
+        await db.query(
+          "SELECT id,sides FROM matches WHERE NOT repeating AND state IS NULL AND starts > now() ORDER BY starts",
+        )
+      ).rows;
+    expect(await upcoming()).toHaveLength(3);
+    await db.query(
+      "UPDATE matches SET starts=now()-interval '2 hours' WHERE id IN ('summit','return','finale')",
+    );
+    await ensureSchedule(db);
+    const next = await upcoming();
+    expect(next.map((r) => r.id)).toEqual(["nexta", "nextb", "nextc"]);
+    expect(next.map((r) => r.sides)).toEqual([
+      [4, 5],
+      [5, 4],
+      [4, 5],
+    ]);
+    await ensureSchedule(db);
+    expect(await upcoming()).toHaveLength(3);
+  } finally {
+    await db.end();
+  }
 });
 test("phase-aware outcomes reconcile across repeated chases", () => {
   let s = initial();

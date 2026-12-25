@@ -3,6 +3,41 @@ import { type DB, tx } from "./db";
 export function room(req: { params: unknown }) {
   return (req.params as { id: string }).id;
 }
+function letters(n: number) {
+  let out = "";
+  for (n++; n > 0; n = Math.floor((n - 1) / 26))
+    out = String.fromCharCode(97 + ((n - 1) % 26)) + out;
+  return out;
+}
+export async function ensureSchedule(db: DB) {
+  await tx(db, async (c) => {
+    await c.query("SELECT pg_advisory_xact_lock(428013)");
+    const upcoming = (
+      await c.query(
+        "SELECT starts FROM matches WHERE NOT repeating AND state IS NULL AND starts > now() ORDER BY starts",
+      )
+    ).rows as { starts: Date }[];
+    if (upcoming.length >= 3) return;
+    const day = 24 * 3600000;
+    let start = upcoming.length
+      ? upcoming[upcoming.length - 1].starts.getTime() + day
+      : Date.now() + 3 * 3600000;
+    let n = Number(
+      (await c.query("SELECT count(*) FROM matches WHERE id LIKE 'next%'")).rows[0].count,
+    );
+    for (let k = upcoming.length; k < 3; k++, start += day) {
+      let id = `next${letters(n)}`;
+      while ((await c.query("SELECT 1 FROM matches WHERE id=$1", [id])).rowCount)
+        id = `next${letters(++n)}`;
+      await c.query("INSERT INTO matches(id,sides,starts,repeating) VALUES($1,$2,$3,false)", [
+        id,
+        n % 2 ? [5, 4] : [4, 5],
+        new Date(start),
+      ]);
+      n++;
+    }
+  });
+}
 export async function fixtures(db: DB) {
   await tx(db, async (c) => {
     await c.query("SELECT pg_advisory_xact_lock(428013)");

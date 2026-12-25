@@ -12,13 +12,13 @@ Use an approved continuously running Linux VM with persistent disk, PostgreSQL 1
 No Docker engine or approved public host was available during preparation. Validate actual proxy, TLS, backups and automatic restart before claiming deployment.
 
 
-For private inference see LOCAL_AI.md and the Compose overlay. Compose configuration validated locally with placeholder image settings. Container startup, public DNS, HTTPS, WSS, backup automation and VM suitability are unverified. No provisioning performed.
+For private inference see LOCAL_AI.md and the Compose overlay. Compose configuration validated locally with placeholder image settings; both the production file and the inference overlay passed `docker compose config --quiet`. On December 25, a production-mode server behind a local TLS proxy was exercised over HTTPS and WSS with a disposable database (3 frames on `wss://localhost:4443`, health 200, zero errors). Public DNS, public HTTPS and WSS, container runtime, backup automation and VM suitability are unverified. No provisioning performed.
 
 
 ## Browser features
 
 Serve the built app at the origin root over HTTPS or localhost. Visit a scorecard online before testing offline reload. Only public scores and static resources are eligible for caching. Voice input is available where SpeechRecognition is supported and may use the browser vendor's service. It never sends the transcript to the cricket API until the fan presses Send.
 
-For wicket alerts generate a VAPID pair locally using the web-push package. Store VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY and VAPID_SUBJECT (a monitored mailto address or HTTPS URL) in the protected environment. Keep the private key stable and outside version control. Without them alerts are hidden. On an authenticated live match enable alerts explicitly. Delivery depends on browser support, permission, vendor endpoint and network access. Test on a real device before advertising delivery. Disable alerts before signing out on shared devices.
+For wicket alerts generate a VAPID pair locally using the web-push package. Store VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY and VAPID_SUBJECT (a monitored mailto address or HTTPS URL) in the protected environment. Keep the private key stable and outside version control. Without them alerts are hidden. On an authenticated live match enable alerts explicitly. Delivery depends on browser support, permission, vendor endpoint and network access. Test on a real device before advertising delivery; local headless verification covered only the server send and worker handler paths. Disable alerts before signing out on shared devices.
 
 Use a sustained 4 vCPU, 8 GiB Linux machine as a capacity test candidate. Check student credit consumption and sustained CPU capacity separately before provisioning. Public DNS, HTTPS, WSS, backups, alerts, remote load and cost verification remain open.

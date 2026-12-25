@@ -20,12 +20,7 @@ test("favorites persist, player details and mobile standings fit", async ({ page
   await expect(page.getByText("NRR")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
-test("visited public scorecard survives an offline reload", async ({
-  page,
-  context,
-  browserName,
-}) => {
-  test.skip(browserName !== "chromium", "SW offline environment");
+test("visited public scorecard survives an offline reload", async ({ page, context }) => {
   await page.goto("/#/match/derby/1");
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;

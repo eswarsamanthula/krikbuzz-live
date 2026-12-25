@@ -3,7 +3,7 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { type Ball, delivery, initial, play, type Shot, type State } from "../shared/engine";
 import { type DB, tx } from "./db";
-import { room } from "./fixtures";
+import { ensureSchedule, room } from "./fixtures";
 import { aiEnabled } from "./llm";
 import { settle } from "./picks";
 export async function tick(db: DB, fixture?: Shot, id = "demo") {
@@ -87,12 +87,18 @@ export function simulator(db: DB, notify?: (ball: Ball) => Promise<void>) {
       active = false;
     }
   }, 350);
+  const schedule = setInterval(
+    () => void ensureSchedule(db).catch(() => console.error("Schedule refill failed")),
+    60000,
+  );
+  void ensureSchedule(db).catch(() => console.error("Schedule refill failed"));
   void run();
   const timer = setInterval(run, 100);
   return {
     stop: () => {
       clearInterval(timer);
       clearInterval(secondary);
+      clearInterval(schedule);
     },
     metrics: () => ({ last, max, errors, stalled: Date.now() - last > 3000 }),
   };

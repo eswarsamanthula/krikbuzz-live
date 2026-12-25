@@ -34,7 +34,7 @@ async function send(base: string, path: string, token = "", payload?: unknown) {
     body: payload ? JSON.stringify(payload) : undefined,
   });
   const data = await r.json();
-  if (r.headers.get("X-Krikbuzz-Saved")) data.savedOffline = true;
+  if (!navigator.onLine || r.headers.get("X-Krikbuzz-Saved")) data.savedOffline = true;
   if (!r.ok)
     throw Error(
       r.status === 503 ? "AI unavailable. Please retry later." : (data.error ?? "Request failed"),
