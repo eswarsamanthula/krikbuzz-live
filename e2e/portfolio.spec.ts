@@ -4,7 +4,7 @@ test("favorites persist, player details and mobile standings fit", async ({ page
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto("/");
   const button = (name: string) => page.getByRole("button", { name, exact: true });
-  await button("Favorite demo").click();
+  await button("Favorite Kochi Kites vs Pune Lynx").click();
   await page.reload();
   await button("★ Favorites").click();
   await expect(page.locator(".fixture")).toHaveCount(1);

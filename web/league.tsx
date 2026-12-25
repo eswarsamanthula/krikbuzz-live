@@ -50,7 +50,10 @@ function Card({ game: m, featured = false }: { game: Game; featured?: boolean })
     scheduled = stage === "Upcoming";
   return (
     <div className="fixture">
-      <StarButton item={link(m)} label={m.id + (m.archive ? " " + m.archive : "")} />
+      <StarButton
+        item={link(m)}
+        label={s.sides.map((side) => teams[side]).join(" vs ") + (m.archive ? " " + m.archive : "")}
+      />
       <a className={featured ? "game feature" : "game"} href={link(m)}>
         <div className="cardtop">
           <small className={stage === "Live" ? "liveflag" : ""}>
@@ -58,7 +61,7 @@ function Card({ game: m, featured = false }: { game: Game; featured?: boolean })
             {stage.toUpperCase()}
           </small>
           <small>
-            {featured ? "FEATURED  /  " : ""}T20 · {m.id.toUpperCase()}
+            {featured ? "Featured match" : "Krikbuzz T20"}
             {m.archive ? " / " + m.archive : ""}
           </small>
           <ArrowUpRight size={18} />
@@ -209,7 +212,7 @@ export function Directory({
       {offline && <p role="status">Offline · Showing last saved fixtures</p>}
       <div className="mast">
         <div>
-          <small>FICTIONAL CRICKET / T20</small>
+          <small>KRIKBUZZ T20 LEAGUE</small>
           <h1>{page === "home" ? "Match centre" : (title ?? "Page unavailable")}</h1>
         </div>
         {!account && page !== "standings" && lookup}
@@ -379,6 +382,19 @@ export function Directory({
             <button type="button" aria-pressed={favorites} onClick={() => only(!favorites)}>
               ★ Favorites
             </button>
+            <select
+              className="date-choice"
+              aria-label="Filter by date"
+              value={date}
+              onChange={(e) => choose(e.target.value)}
+            >
+              <option value="">All dates</option>
+              {days.map((d) => (
+                <option key={d} value={d}>
+                  {d === day(Date.now()) ? "Today" : d.slice(0, -5)}
+                </option>
+              ))}
+            </select>
             {["", ...days].map((d) => (
               <button type="button" key={d} aria-pressed={date === d} onClick={() => choose(d)}>
                 {!d ? "All dates" : d === day(Date.now()) ? "Today" : d.slice(0, -5)}
@@ -408,9 +424,11 @@ export function Directory({
                   <small>{subset.length}</small>
                 </h2>
                 <div className={"cards" + (focus ? " spotlight" : "")}>
-                  {subset.slice(0, page === "home" ? 3 : 100).map((m, k) => (
-                    <Card key={link(m)} game={m} featured={focus && k === 0} />
-                  ))}
+                  {(page === "home" && section === "Completed" ? subset.slice(0, 3) : subset).map(
+                    (m, k) => (
+                      <Card key={link(m)} game={m} featured={focus && k === 0} />
+                    ),
+                  )}
                 </div>
                 {page === "home" && section === "Completed" && (
                   <a className="receipt" href="#/results">

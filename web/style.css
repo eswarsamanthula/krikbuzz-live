@@ -223,3 +223,75 @@ nav.modes{display:flex;gap:5px;align-items:center;margin:0 auto;padding:5px 0 10
 .real .cards{margin-top:22px}
 .real .side span{flex-shrink:0}
 .real .club{margin-top:18px}
+
+/* Match centre: keep source choice beside the masthead on wide screens. */
+.page{font-family:"Trebuchet MS",sans-serif}
+header .masthead{gap:12px}
+.masthead nav.modes{margin:0 0 0 22px;padding:3px;border:1px solid #426459;border-radius:24px}
+.modes a{line-height:20px;white-space:nowrap}
+.modes a:not([aria-current]):hover{background:#244a40}
+.dark .modes a[aria-current]{background:#ffca68}
+.dark .global a[aria-current]{color:#ffca68}
+nav.global{justify-content:space-between}
+.cardtop{justify-content:flex-start;gap:12px}
+.cardtop .liveflag{flex:none;letter-spacing:.07em}
+.cardtop .liveflag+small{border-left:1px solid currentColor;padding-left:10px}
+.side>span:last-child,.meta button,.digits,.rates b{white-space:nowrap}
+.side>span:last-child{font-variant-numeric:tabular-nums}
+.spotlight .side:has(em)>span:last-child{font-size:clamp(19px,2vw,26px);letter-spacing:-.5px}
+.spotlight .side em{letter-spacing:0}
+.cards.spotlight:has(>:nth-child(3)){grid-template-columns:repeat(2,minmax(0,1fr))}
+.cards.spotlight:has(>:nth-child(3):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}
+.spotlight:has(>:nth-child(3):last-child) .game{padding:18px}
+.spotlight:has(>:nth-child(3):last-child) .side b{font-size:19px}
+.spotlight:has(>:nth-child(3):last-child) .side>span:last-child{font-size:16px}
+.rates:has(span+span){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));max-width:380px}
+.rates span+span{padding-left:16px}
+.meta button{flex:none}
+nav[aria-label="Match centre"] button{white-space:nowrap}
+@media(max-width:1060px){
+ .cards.spotlight:has(>:nth-child(3):last-child){grid-template-columns:1fr 1fr}
+ .spotlight:has(>:nth-child(3):last-child) .fixture:first-child{grid-column:1/-1}
+}
+.date-choice{display:none}
+@media(max-width:830px){
+ .cards.spotlight:has(>:nth-child(3)),.cards.spotlight:has(>:nth-child(3):last-child){grid-template-columns:1fr}
+ header .masthead{height:auto;flex-wrap:wrap;padding:8px 0;gap:6px}
+ .masthead nav.modes{order:5;margin:0;width:100%;border:0;border-radius:0;padding:0;gap:0}
+ .modes a{flex:1;text-align:center;min-height:40px;padding:10px 4px}
+ .directory:not(.real) .days{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+ .directory .days select{width:100%;min-width:0;height:42px;padding:4px}
+ .directory .days button{white-space:nowrap}
+ .date-choice{display:block}
+ .date-choice~button{display:none}
+ .meta button{padding-inline:3px}
+ .rates span+span{padding-left:10px}
+ nav[aria-label="Match centre"]{display:grid;grid-template-columns:1.45fr 1.12fr .92fr 1.1fr;gap:0}
+ nav[aria-label="Match centre"] button{font-size:clamp(11px,3.35vw,14px);padding-inline:1px}
+}
+@media(max-width:480px){
+ .directory:not(.real) .days{grid-template-columns:1fr 1fr 1.15fr}
+ .directory:not(.real) .days button{padding:2px}
+ .spotlight .side b{font-size:18px}
+ .spotlight .side:has(em)>span:last-child{font-size:18px}
+ .real .mast input{max-width:none;width:100%}
+ .meta small{letter-spacing:0}
+ .strip span{min-width:26px;height:26px}
+}
+@media(max-width:360px){
+ .digits{font-size:49px}
+ .digits b{font-size:18px}
+ .cardtop{gap:6px}
+ .cardtop small{letter-spacing:0}
+ .spotlight .side b,.side b{font-size:16px}
+ .spotlight .side:has(em)>span:last-child{font-size:16px}
+ .side em{display:block}
+}
+.meta small{display:flex;align-items:center;flex-wrap:wrap;gap:3px 12px;letter-spacing:0}
+.competition{font:700 18px/1.25 Georgia,serif}
+.sim-label{font:600 12px/1.5 "Trebuchet MS",sans-serif;color:var(--muted);border:1px solid var(--line);padding:1px 8px;border-radius:12px}
+@media(max-width:480px){
+ .competition{font-size:16px}
+ .meta small{gap:2px 8px}
+ .sim-label{padding:0;border:none}
+}

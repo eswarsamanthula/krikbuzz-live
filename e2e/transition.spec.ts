@@ -29,6 +29,9 @@ test("completed match closes picks and drops stale deliveries at rollover", asyn
   state = initial(2);
   await page.locator(".meta button").click();
   await expect(page.getByText("THE OVER TICKET")).toBeVisible();
-  await expect(page.getByText(/SIMULATED T20 · MATCH 2/)).toBeVisible();
+  await expect(page.locator(".meta")).toHaveAttribute("data-cycle", "2");
+  await expect(page.locator(".meta")).toContainText("Krikbuzz T20 League");
+  await expect(page.locator(".meta")).toContainText("Simulated");
+  await expect(page.locator(".meta")).not.toContainText(/demo/i);
   await expect(page.getByText("PREDICTIONS CLOSED", { exact: true })).toHaveCount(0);
 });

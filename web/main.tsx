@@ -152,9 +152,7 @@ function Screen({
               if (dead) return;
               if (e.type === "ball") {
                 const ball = e as unknown as Ball;
-                setBalls((xs) =>
-                  xs.some((x) => x.seq === ball.seq) ? xs : [...xs, ball].slice(-500),
-                );
+                // Publish the delivery and its totals together when sync receives the snapshot.
                 cursor.current = ball.seq;
                 if (Date.now() - ball.at < 4000) sync().catch(() => setStatus("Stale"));
               }
@@ -340,7 +338,14 @@ function Screen({
               Krikbuzz
             </strong>
           </a>
-          <small className="hidden sm:block">MATCH CENTRE</small>
+          <nav className="modes" aria-label="Cricket source">
+            <a href="#/home" aria-current={page !== "real" ? "page" : undefined}>
+              Simulated League
+            </a>
+            <a href="#/real" aria-current={page === "real" ? "page" : undefined}>
+              Real Cricket
+            </a>
+          </nav>
           <button
             type="button"
             className="ml-auto"
@@ -364,14 +369,7 @@ function Screen({
             signin
           )}
         </div>
-        <nav className="modes wrap" aria-label="Cricket source">
-          <a href="#/home" aria-current={page !== "real" ? "page" : undefined}>
-            Simulated League
-          </a>
-          <a href="#/real" aria-current={page === "real" ? "page" : undefined}>
-            Real Cricket
-          </a>
-        </nav>
+
         {page !== "real" && (
           <nav className="global wrap" aria-label="League">
             {pages.map((name) => (
@@ -393,9 +391,10 @@ function Screen({
       ) : (
         <>
           <main className="wrap">
-            <div className="meta">
+            <div className="meta" data-cycle={state?.cycle}>
               <small>
-                SIMULATED T20 · MATCH {state?.cycle ?? "—"} · {room.toUpperCase()}
+                <span className="competition">Krikbuzz T20 League</span>{" "}
+                <span className="sim-label">Simulated</span>
               </small>
               <button type="button" onClick={() => refresh((v) => v + 1)}>
                 <Radio size={16} aria-hidden="true" />
@@ -530,7 +529,7 @@ function Screen({
                 <div className="utilities">
                   <StarButton
                     item={"#/match/" + room + (archive ? "/" + archive : "")}
-                    label={room}
+                    label={teams.join(" vs ")}
                   />
                   <Share />
                   {token && !fixed && <Alerts token={token} request={request} />}
@@ -551,7 +550,7 @@ function Screen({
                 <div className="columns">
                   <article>
                     <h2>{tabs[tab]}</h2>
-                    {tab === 4 && <p>Fan chat · {room} · Shared across rounds</p>}
+                    {tab === 4 && <p>Fan chat · {teams.join(" vs ")} · Shared across rounds</p>}
                     {!enabled && [0, 4, 5].includes(tab) && (
                       <p role="status">AI is offline. Scores and predictions still work.</p>
                     )}
