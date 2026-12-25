@@ -14,11 +14,13 @@ function Source({ feed: f }: { feed: Feed }) {
       · {f.updated ? "Last fetched " + new Date(f.updated).toLocaleString() : "No update"} ·{" "}
       {f.source === "Cricsheet" ? (
         <>
-          Historical archive. Derived from Cricsheet under the{" "}
+          Historical results. Derived from Cricsheet under the{" "}
           <a href="https://opendatacommons.org/licenses/by/1-0/">ODC Attribution License</a>.
         </>
+      ) : f.updated ? (
+        "Delayed scores · Provider delay plus up to 30 minutes of caching."
       ) : (
-        "Delayed by several minutes plus up to 30 minutes of caching."
+        "Updates unavailable."
       )}{" "}
       {f.message}
     </p>

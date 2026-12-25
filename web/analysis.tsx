@@ -37,7 +37,7 @@ export function Info({ state, starts }: { state: State; starts: number }) {
   }, [a, b]);
   return (
     <>
-      <p>Four Cities T20 · Simulated fixture · {new Date(starts).toLocaleString()}</p>
+      <p>Krikbuzz T20 League · Simulated fixture · {new Date(starts).toLocaleString()}</p>
       <h3>Toss</h3>
       <p>{teams[a]} chose to bat first.</p>
       <h3>Head to head</h3>

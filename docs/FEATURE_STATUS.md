@@ -3,9 +3,9 @@
 | Area | Local status | Outstanding checks |
 | --- | --- | --- |
 | Authentication and admin controls | Automated login, signup and role checks | Production accounts and proxy limits |
-| Simulator, persisted deliveries and replay | Two continuous rooms, scheduled fixtures, results and reconnect tests | Public WSS and sustained uptime |
+| Simulator, persisted deliveries and replay | Two continuous rooms, three scheduled fixtures, shared-team conflict waits, archived results and reconnect tests | Public WSS and sustained uptime |
 | Fan predictions and chat | Isolation, duplicate prevention, settlement and moderation covered | Public multi-user traffic |
-| League experience | Search, dates, browser-local favorites, share links, player details, team NRR, recent form, leaders and key deliveries | Wider device review |
+| League experience | Search, dates, browser-local favorites, share links, player details, team NRR, recent form, leaders, key deliveries, socket-synced home cards and a bottom mobile dock | Wider device review |
 | AI | Qwen captions, Ask intents, moderation and on-demand story selection | Model accuracy beyond the small probe |
 | Innings summaries | Three verified observations and a Qwen-selected lead on demand | No automatic summary job at innings end |
 | Offline | Public scorecard restored in Chromium after reload | Verify other browsers and device installation |

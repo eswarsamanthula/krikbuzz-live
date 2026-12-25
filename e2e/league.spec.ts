@@ -57,6 +57,7 @@ test("directory deep links, independent rooms and archived scorecards", async ({
     "My Predictions",
     "Profile",
   ]) {
+    if (!["Matches", "Schedule"].includes(name)) await page.locator(".dock summary").click();
     await page.getByRole("link", { name, exact: true }).click();
     await expect(page.locator("h1")).toHaveText(name);
     await expect(page.locator(".skeleton")).toHaveCount(0);

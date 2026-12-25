@@ -12,9 +12,9 @@ export async function fixtures(db: DB) {
       ["opener", [1, 2], -24],
       ["derby", [0, 3], -22],
       ["coast", [2, 0], -2],
-      ["summit", [3, 1], 3],
-      ["return", [0, 2], 24],
-      ["finale", [1, 3], 48],
+      ["summit", [4, 5], 3],
+      ["return", [5, 4], 24],
+      ["finale", [4, 5], 48],
     ];
     for (const [id, sides, hours] of games) {
       const start = now + hours * 3600000;

@@ -74,7 +74,7 @@ export function cricketData(
         source,
         updated: null,
         games: [],
-        message: "Live scores and fixtures require a server-side CricketData key.",
+        message: "Historical results remain available under Completed.",
       };
     data ??= await stored(path, source);
     const now = clock(),

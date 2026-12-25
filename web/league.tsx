@@ -2,6 +2,7 @@ import { ArrowUpRight, Radio, Search } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { notation, rate, type State, squads, teams } from "../shared/engine";
 import { leagueStats } from "../shared/stats";
+import { connect } from "./connect";
 import { Leaders, Profile, StarButton, useSaved } from "./extras";
 export const pages = [
   "Home",
@@ -17,6 +18,8 @@ export const pages = [
 ];
 export const slug = (p: string) => p.toLowerCase().replaceAll(" ", "-");
 export type Game = {
+  waiting?: boolean;
+  updated?: number;
   savedOffline?: boolean;
   id: string;
   state: State;
@@ -31,7 +34,7 @@ const day = (ms: number) =>
   new Date(ms).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 export const time = (ms: number) =>
   new Date(ms).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
-const codes = ["KK", "PL", "GM", "JS"];
+const codes = ["KK", "PL", "GM", "JS", "SS", "IA"];
 export function Crest({ id }: { id: number }) {
   return (
     <span aria-hidden className={"crest c" + id}>
@@ -41,7 +44,7 @@ export function Crest({ id }: { id: number }) {
 }
 export const link = (m: Game) => "#/match/" + m.id + (m.archive ? "/" + m.archive : "");
 function status(m: Game) {
-  return m.state.result ? "Completed" : m.starts > Date.now() ? "Upcoming" : "Live";
+  return m.state.result ? "Completed" : m.waiting || m.starts > Date.now() ? "Upcoming" : "Live";
 }
 function Card({ game: m, featured = false }: { game: Game; featured?: boolean }) {
   const s = m.state,
@@ -52,7 +55,10 @@ function Card({ game: m, featured = false }: { game: Game; featured?: boolean })
     <div className="fixture">
       <StarButton
         item={link(m)}
-        label={s.sides.map((side) => teams[side]).join(" vs ") + (m.archive ? " " + m.archive : "")}
+        label={
+          s.sides.map((side) => teams[side]).join(" vs ") +
+          (m.archive && m.archive > 1 ? " · Round " + m.archive : "")
+        }
       />
       <a className={featured ? "game feature" : "game"} href={link(m)}>
         <div className="cardtop">
@@ -61,8 +67,11 @@ function Card({ game: m, featured = false }: { game: Game; featured?: boolean })
             {stage.toUpperCase()}
           </small>
           <small>
-            {featured ? "Featured match" : "Krikbuzz T20"}
-            {m.archive ? " / " + m.archive : ""}
+            {stage === "Live" && m.updated
+              ? "Updated " + new Date(m.updated).toLocaleTimeString("en-GB")
+              : m.archive && m.archive > 1
+                ? "Round " + m.archive
+                : "Krikbuzz T20"}
           </small>
           <ArrowUpRight size={18} />
         </div>
@@ -87,9 +96,12 @@ function Card({ game: m, featured = false }: { game: Game; featured?: boolean })
           );
         })}
         <div className="outcome">
+          {stage === "Live" && i.free && "Free hit · "}
           {s.result ||
             (scheduled
-              ? day(m.starts) + " · " + time(m.starts)
+              ? m.waiting
+                ? "Waiting for the previous fixture"
+                : day(m.starts) + " · " + time(m.starts)
               : s.first
                 ? "Need " + (s.first.runs + 1 - i.runs) + " from " + (120 - i.legal) + " balls"
                 : "First innings · CRR " + rate(i.runs, i.legal))}
@@ -135,12 +147,46 @@ export function Directory({
   const token = session?.token ?? "";
   useEffect(() => {
     let dead = false;
+    const sockets = new Map<string, () => void>();
+    let running = false,
+      again = false;
     async function sync() {
+      if (dead) return;
+      if (running) {
+        again = true;
+        return;
+      }
+      running = true;
       try {
         const [list, record] = await Promise.all([read("matches"), read("results")]);
         if (dead) return;
         saveOffline(!!list.savedOffline);
-        set(list.matches);
+        const rows: Game[] = list.matches;
+        set((old) => rows.map((g) => old.find((x) => x.id === g.id && x.seq > g.seq) ?? g));
+        if (["home", "matches", "schedule"].includes(page)) {
+          const ids = new Set(
+            rows.filter((g) => status(g) === "Live" || g.repeating).map((g) => g.id),
+          );
+          for (const [id, stop] of sockets)
+            if (!ids.has(id)) {
+              stop();
+              sockets.delete(id);
+            }
+          for (const g of rows)
+            if (ids.has(g.id) && !sockets.has(g.id)) {
+              sockets.set(
+                g.id,
+                connect(
+                  g.id,
+                  g.seq,
+                  (e) => {
+                    if (e.type === "ball") void sync();
+                  },
+                  () => {},
+                ),
+              );
+            }
+        }
         history(record.results);
         warn("");
         if (token && ["profile", "my-predictions"].includes(page)) {
@@ -151,12 +197,19 @@ export function Directory({
         }
       } catch {
         if (!dead) warn("Could not refresh. Retrying automatically.");
+      } finally {
+        running = false;
+        if (again) {
+          again = false;
+          void sync();
+        }
       }
     }
     void sync();
     const timer = setInterval(sync, 6000);
     return () => {
       dead = true;
+      for (const stop of sockets.values()) stop();
       clearInterval(timer);
     };
   }, [page, token]);
@@ -256,8 +309,9 @@ export function Directory({
                       : "")
                   }
                 >
-                  {t.match} · Round {t.cycle} · Innings {t.innings} · Over {t.ordinal} · {t.bucket}{" "}
-                  runs · {t.status} {t.points}
+                  {m?.state.sides.map((id) => teams[id]).join(" vs ") ?? "Past fixture"} · Round{" "}
+                  {t.cycle} · Innings {t.innings} · Over {t.ordinal} · {t.bucket} runs · {t.status}{" "}
+                  {t.points}
                 </a>
               );
             })}
@@ -268,7 +322,7 @@ export function Directory({
         )
       ) : page === "standings" ? (
         <>
-          <h2>Four Cities T20</h2>
+          <h2>Krikbuzz T20 League</h2>
           <p>Last five from newest · W win, L loss, T tie</p>
           <p>Latest {results.length} completed games · 2 points per win, 1 per tie</p>
           <table className="ranking">
@@ -371,9 +425,9 @@ export function Directory({
         <>
           {page === "series" && (
             <section className="series">
-              <h2>Four Cities T20</h2>
+              <h2>Krikbuzz T20 League</h2>
               <p>
-                Four clubs · 20 overs per side · Continuous exhibition rounds and scheduled games
+                Six clubs · 20 overs per side · Continuous exhibition rounds and scheduled games
               </p>
               <a href="#/standings">Points table →</a>
             </section>

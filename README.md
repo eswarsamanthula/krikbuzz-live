@@ -12,7 +12,7 @@
 **Local release · Public deployment pending**  
 [Run locally](#run-locally) · [Architecture](ARCHITECTURE.md) · [API](docs/API_CONTRACTS.md) · [Test evidence](docs/TEST_REPORT.md) · [Limitations](docs/KNOWN_LIMITATIONS.md)
 
-![Four Cities fixture directory, captured locally](docs/screenshots/home1440.png)
+![Krikbuzz T20 League match centre, captured locally](docs/screenshots/home1440.png)
 
 ## Real Cricket
 
@@ -72,7 +72,7 @@ node -e "require('node:fs').copyFileSync('.env.example','.env',1)"
 
 1. Set a random `POSTGRES_PASSWORD` in `.env` and run `docker compose up -d db`, or use a private existing database.
 2. Set `DATABASE_URL` for database `krikbuzz`. The included container uses user `postgres` on `127.0.0.1:55432`. URL-encode the password. Generate a fresh `JWT_SECRET` with `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`.
-3. Keep `PORT=4280` and `ORIGIN=http://localhost:4280` paired. For AI, follow the [model setup](docs/LOCAL_AI.md) and set `AI_PROVIDER=local` with `AI_DAILY_LIMIT=60000`. Leave hosted credentials blank. With the default zero limit, scores and picks work while AI is disabled.
+3. Keep `PORT=4280` and `ORIGIN=http://localhost:4280` paired. For AI, follow the [model setup](docs/LOCAL_AI.md) and set `AI_PROVIDER=local` with `AI_DAILY_LIMIT=85000`. Leave hosted credentials blank. With the default zero limit, scores and picks work while AI is disabled.
 4. Run `npm run build` then `npm start`. Startup applies migrations and seeds missing fixtures. Open [localhost:4280](http://localhost:4280) in your browser.
 
 **Test login** — Choose Sign in → Create account. Use a disposable address at example.org and a unique password of at least eight characters. Sign out and sign in with the same credentials. Admin access requires a private database role change. There are no shared passwords.

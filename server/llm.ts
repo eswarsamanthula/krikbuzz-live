@@ -16,8 +16,33 @@ export function aiEnabled() {
         !!process.env.GROQ_API_KEY))
   );
 }
+// One local llama.cpp slot. Bound waiting requests and let scoring run independently.
+export function prioritize(run: Generate): Generate {
+  let active = false;
+  const pending: (() => void)[] = [];
+  return async (...args) => {
+    const urgent = args[0] === "commentary";
+    const start = Date.now();
+    if (active) {
+      if (!urgent && pending.length >= 4) throw Error("Inference busy");
+      await new Promise<void>((ready) => {
+        if (urgent) pending.unshift(ready);
+        else pending.push(ready);
+      });
+    }
+    active = true;
+    try {
+      if (!urgent && Date.now() - start > 5000) throw Error("Inference busy");
+      return await run(...args);
+    } finally {
+      const next = pending.shift();
+      if (next) next();
+      else active = false;
+    }
+  };
+}
 export function provider(db: DB): Generate {
-  return async (task, instruction, data, values) => {
+  const run: Generate = async (task, instruction, data, values) => {
     const key = process.env.GROQ_API_KEY,
       limit = Number(process.env.AI_DAILY_LIMIT ?? 0);
     const local = process.env.AI_PROVIDER === "local";
@@ -105,4 +130,5 @@ export function provider(db: DB): Generate {
           .choice;
     return values[options.indexOf(chosen)];
   };
+  return process.env.AI_PROVIDER === "local" ? prioritize(run) : run;
 }

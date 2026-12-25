@@ -27,6 +27,7 @@ services:
       LOCAL_AI_CONTAINER: "1"
       GROQ_API_KEY: ${GROQ_API_KEY:-}
       AI_DAILY_LIMIT: ${AI_DAILY_LIMIT:-0}
+    volumes: ["./.local/real/archive.json:/app/.local/real/archive.json:ro"]
     ports: ["127.0.0.1:4280:4280"]
 volumes:
   scores: {}

@@ -80,7 +80,7 @@ export function ask(api: FastifyInstance, db: DB, model: Generate) {
 }
 export function choices(b: Ball) {
   const what = b.wicket
-    ? "wicket"
+    ? (b.dismissal ?? "wicket")
     : b.extra
       ? { wide: "wide", noBall: "no-ball", bye: "bye", legBye: "leg bye" }[b.extra]
       : b.runs === 0

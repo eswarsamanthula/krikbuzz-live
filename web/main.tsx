@@ -45,7 +45,8 @@ const mark = (b: Ball) =>
   b.wicket
     ? "W"
     : b.extra
-      ? { wide: "Wd", noBall: "Nb", bye: "B", legBye: "Lb" }[b.extra]
+      ? (b.runs > 1 ? String(b.runs) : "") +
+        { wide: "Wd", noBall: "Nb", bye: "B", legBye: "Lb" }[b.extra]
       : b.runs || "•";
 function App() {
   const [route, go] = useState(location.hash),
@@ -86,9 +87,11 @@ function Screen({
   const [, page = "home", room = "", round] = route.split("/");
   const match = page === "match" && /^[a-z]+$/.test(room);
   const archive = round ? Number(round) : undefined;
+  const [previous, remember] = useState<{ cycle: number; result: string }>();
   const [starts, startAt] = useState(0),
     [fixed, freeze] = useState(false);
-  const upcoming = starts > Date.now();
+  const [waiting, setWaiting] = useState(false);
+  const upcoming = waiting || starts > Date.now();
   const request = useCallback(
     (path: string, token = "", payload?: unknown) =>
       send("/api/matches/" + room + "/", path, token, payload),
@@ -120,23 +123,41 @@ function Screen({
     if (!match) return;
     let dead = false,
       close = () => {},
-      requestId = 0;
+      requestId = 0,
+      waitingNow = false;
     const reconnect = () => refresh((v) => v + 1);
     const offline = () => setStatus("Offline");
     window.addEventListener("online", reconnect);
     window.addEventListener("offline", offline);
+    let previousCycle = 0;
     async function sync() {
       const id = ++requestId;
       const m: Game = await request("/api/matches/" + room + (archive ? "?cycle=" + archive : ""));
       const tail = await request("balls?cycle=" + m.state.cycle);
       if (dead || id !== requestId || m.seq < cursor.current) return;
       startAt(m.starts);
+      waitingNow = !!m.waiting;
+      setWaiting(waitingNow);
       setSaved(!!m.savedOffline || !!tail.savedOffline);
       freeze(!m.repeating && !!m.state.result);
       if (!m.repeating && m.state.result) setStatus("Completed");
-      else if (m.starts > Date.now()) setStatus("Upcoming");
+      else if (m.waiting || m.starts > Date.now()) setStatus("Upcoming");
       setEnabled(m.commentaryEnabled);
       setState(m.state);
+      if (!archive && m.repeating && m.state.cycle > 1 && !dead) {
+        const cycle = m.state.cycle - 1;
+        if (previousCycle !== cycle) {
+          previousCycle = cycle;
+          void request("/api/matches/" + room + "?cycle=" + cycle)
+            .then((old) => {
+              if (!dead && previousCycle === cycle && old.state.result)
+                remember({ cycle, result: old.state.result });
+            })
+            .catch(() => {
+              previousCycle = 0;
+            });
+        }
+      }
       setBalls(tail.balls.filter((b: Ball) => b.seq <= m.seq));
       cursor.current = m.seq;
       return m;
@@ -165,7 +186,8 @@ function Screen({
             },
             (label) => {
               if (!m.repeating && m.state.result) setStatus("Completed");
-              else if (m.starts > Date.now()) setStatus("Upcoming");
+              else if (label !== "Live" && (waitingNow || m.starts > Date.now()))
+                setStatus("Upcoming");
               else setStatus(label);
             },
           );
@@ -260,6 +282,9 @@ function Screen({
   const recent = balls.filter(
     (b) => b.cycle === state?.cycle && b.innings === i?.innings && b.over === i?.overs.length,
   );
+  const last = recent.at(-1);
+  const endOver = !!i && i.legal > 0 && i.legal % 6 === 0 && last?.legal;
+  const interval = !!i && (i.legal === 120 || i.wickets === 10);
   const signin = (
     <button
       type="button"
@@ -383,6 +408,29 @@ function Screen({
             ))}
           </nav>
         )}
+        {page !== "real" && (
+          <nav className="dock" aria-label="Quick links">
+            {["Home", "Matches", "Schedule", "Results"].map((name) => (
+              <a
+                key={name}
+                href={"#/" + slug(name)}
+                aria-current={page === slug(name) ? "page" : undefined}
+              >
+                {name}
+              </a>
+            ))}
+            <details>
+              <summary>More</summary>
+              <div>
+                {pages.slice(4).map((name) => (
+                  <a key={name} href={"#/" + slug(name)}>
+                    {name}
+                  </a>
+                ))}
+              </div>
+            </details>
+          </nav>
+        )}
       </header>
       {page === "real" ? (
         <Real id={room} />
@@ -394,7 +442,7 @@ function Screen({
             <div className="meta" data-cycle={state?.cycle}>
               <small>
                 <span className="competition">Krikbuzz T20 League</span>{" "}
-                <span className="sim-label">Simulated</span>
+                <span className="sim-label">Simulated · Fast play</span>
               </small>
               <button type="button" onClick={() => refresh((v) => v + 1)}>
                 <Radio size={16} aria-hidden="true" />
@@ -413,15 +461,33 @@ function Screen({
                 {!savedOffline && !fixed && !upcoming && status !== "Live" && (
                   <p role="status">Last saved score · waiting for a live delivery</p>
                 )}
-                {upcoming && <p>Scheduled · {new Date(starts).toLocaleString()}</p>}
+                {waiting ? (
+                  <p>Waiting for the previous fixture to finish.</p>
+                ) : (
+                  upcoming && <p>Scheduled · {new Date(starts).toLocaleString()}</p>
+                )}
+                {previous && previous.cycle === state.cycle - 1 && !archive && (
+                  <a className="previous" href={"#/match/" + room + "/" + previous.cycle}>
+                    <span>Last result · {previous.result}</span>
+                    <b>Scorecard ↗</b>
+                  </a>
+                )}
                 <section className="score">
                   <div>
                     <small>
                       {upcoming
                         ? "UPCOMING"
                         : state.result
-                          ? "FULL TIME"
-                          : "INNINGS " + i.innings + " / 2"}
+                          ? "RESULT"
+                          : interval
+                            ? "Innings break"
+                            : (i.innings === 1 ? "First innings" : "Run chase") +
+                              " · " +
+                              (i.legal < 36
+                                ? "Powerplay"
+                                : i.legal >= 90
+                                  ? "Death overs"
+                                  : "Middle overs")}
                     </small>
                     <h1>
                       {teams[i.innings - 1]} <span>vs {teams[2 - i.innings]}</span>
@@ -435,11 +501,11 @@ function Screen({
                       </h2>
                     ) : (
                       <>
-                        <div className="digits" aria-live="polite">
+                        <div className="digits" aria-live="polite" key={last?.seq}>
                           {i.runs}
                           <em>/{i.wickets}</em>{" "}
                           <b>
-                            {notation(i.legal)} <small>OV</small>
+                            {notation(i.legal)} <small>/ 20 OV</small>
                           </b>
                         </div>
                         <div className="rates">
@@ -475,7 +541,11 @@ function Screen({
                             (i.wickets === 10 || i.legal === 120
                               ? "Innings complete"
                               : target
-                                ? "Need " + (target - i.runs) + " off " + (120 - i.legal)
+                                ? "Need " +
+                                  (target - i.runs) +
+                                  " from " +
+                                  (120 - i.legal) +
+                                  " balls"
                                 : "AT THE CREASE")}
                         </small>
                         {state.result && state.first ? (
@@ -496,7 +566,7 @@ function Screen({
                           </>
                         ) : (
                           <>
-                            {[i.strike, i.other].map((k) => (
+                            {(interval ? [] : [i.strike, i.other]).map((k) => (
                               <div key={k}>
                                 {i.bat[k].name} {k === i.strike ? "*" : ""}
                                 <b>
@@ -505,7 +575,10 @@ function Screen({
                               </div>
                             ))}
                             <div>
-                              Bowling <b>{recent.at(-1)?.bowler ?? i.bowl[0].name}</b>
+                              {interval ? "Last bowler" : endOver ? "Next bowler" : "Bowling"}{" "}
+                              <b>
+                                {interval ? last?.bowler : i.bowl[Math.floor(i.legal / 6) % 5].name}
+                              </b>
                             </div>
                           </>
                         )}
@@ -515,15 +588,46 @@ function Screen({
                 </section>
                 {!upcoming && (
                   <div className="strip">
-                    <small>OVER {i.overs.length || 1}</small>
+                    <small>
+                      {endOver ? "END OF " : ""}OVER {i.overs.length || 1}
+                    </small>
                     {recent.map((b) => (
-                      <span key={b.seq} className={b.wicket ? "out" : b.runs >= 4 ? "hit" : ""}>
+                      <span
+                        key={b.seq}
+                        className={
+                          b.wicket ? "out" : b.bat === 6 ? "maximum" : b.bat === 4 ? "hit" : ""
+                        }
+                      >
                         {mark(b)}
                       </span>
                     ))}
                     <b>
                       {i.overs.at(-1) ?? 0} {i.overs.at(-1) === 1 ? "run" : "runs"}
                     </b>
+                  </div>
+                )}
+                {last && (
+                  <div className="last-ball" key={last.seq}>
+                    <div>
+                      <b>
+                        {last.wicket
+                          ? "Wicket"
+                          : last.extra
+                            ? mark(last) + " · " + last.runs
+                            : last.bat === 6
+                              ? "Six"
+                              : last.bat === 4
+                                ? "Four"
+                                : last.runs === 0
+                                  ? "Dot ball"
+                                  : last.runs + (last.runs === 1 ? " run" : " runs")}
+                      </b>{" "}
+                      {last.bowler} to {last.batter}
+                    </div>
+                    {i.free && !state.result && !interval && <strong>Free hit next</strong>}
+                    <time dateTime={new Date(last.at).toISOString()}>
+                      Last ball {new Date(last.at).toLocaleTimeString("en-GB")}
+                    </time>
                   </div>
                 )}
                 <div className="utilities">
@@ -571,8 +675,20 @@ function Screen({
                             <div key={b.seq} className="entry">
                               <small>
                                 {b.innings} · {b.overs}
+                                <br />
+                                {b.score}/{b.wickets}
                               </small>
-                              <span className={b.wicket ? "out" : b.runs >= 4 ? "hit" : ""}>
+                              <span
+                                className={
+                                  b.wicket
+                                    ? "out"
+                                    : b.bat === 6
+                                      ? "maximum"
+                                      : b.bat === 4
+                                        ? "hit"
+                                        : ""
+                                }
+                              >
                                 {mark(b)}
                               </span>
                               <div>
@@ -582,15 +698,25 @@ function Screen({
                                 <p>
                                   {b.line ??
                                     (b.wicket
-                                      ? "Wicket"
-                                      : b.runs === 1
-                                        ? "1 run"
-                                        : b.runs + " runs")}
+                                      ? (b.dismissal ?? "Wicket")
+                                      : b.extra
+                                        ? {
+                                            wide: "Wide",
+                                            noBall: "No ball",
+                                            bye: "Bye",
+                                            legBye: "Leg bye",
+                                          }[b.extra] +
+                                          " · " +
+                                          b.runs
+                                        : b.runs === 1
+                                          ? "1 run"
+                                          : b.runs + " runs")}
                                   {b.line && <small className="byline">AI</small>}
                                   {!b.line &&
                                     !fixed &&
                                     enabled &&
                                     Date.now() - b.at >= 12000 &&
+                                    Date.now() - b.at < 60000 &&
                                     " · Commentary delayed"}
                                 </p>
                               </div>
@@ -620,7 +746,7 @@ function Screen({
                                 <tr key={p.name}>
                                   <td>
                                     {p.name}
-                                    {p.out ? " · out" : ""}
+                                    {p.out ? " · " + (p.dismissal ?? "out") : ""}
                                   </td>
                                   <td>{p.runs}</td>
                                   <td>{p.balls}</td>
@@ -665,8 +791,8 @@ function Screen({
                           )
                           .map((p) => (
                             <p key={[p.cycle, p.innings, p.ordinal].join("-")}>
-                              Match {p.cycle} · Innings {p.innings} · Over {p.ordinal} · {p.bucket}{" "}
-                              · {p.status} {p.points}
+                              Round {p.cycle} · Innings {p.innings} · Over {p.ordinal} · {p.bucket}{" "}
+                              runs · {p.status} {p.points} pts
                             </p>
                           ))}
                       </>

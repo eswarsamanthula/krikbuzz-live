@@ -5,4 +5,4 @@ Compared three layouts using the same chase. A transcript-first page hid the sco
 The mobile chase uses separate CRR, target and RRR columns. Amber active tabs, a dark green ground and a light striped scorebook echo the supplied cricket reference. Final results show both totals and close the prediction panel. AI badges appear only after a validated line arrives.
 
 
-The directory uses inline club initials, cream match cards and a green featured score. Compact mobile navigation exposes all ten destinations. Dark scorecards preserve the striped scorebook treatment. All data represents fictional play.
+The directory uses inline club initials, cream match cards and a green featured score. A bottom dock on phones keeps Home, Matches, Schedule and Results in reach, with a More sheet for the remaining six destinations; desktop keeps the full league bar. Dark scorecards preserve the striped scorebook treatment. Motion is limited to short event-driven transitions for score changes, the last ball and the over strip, and is disabled under reduced-motion preferences. All data represents fictional play.

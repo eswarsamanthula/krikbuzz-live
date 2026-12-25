@@ -1,12 +1,12 @@
 # HTTP and raw WebSocket
-Send JSON. Protected calls need Authorization Bearer with a signed login token. Use demo for competition checks. All listed match IDs work. GET /api/matches/:id accepts an optional completed cycle query parameter. GET /api/results lists the most recent 100 results. The balls and leaderboard routes accept cycle. Ask accepts an optional completed cycle in its JSON body. The socket matchId and since parameters identify a room and its own exclusive cursor. The first listing remains demo.
+Send JSON. Protected calls need Authorization Bearer with a signed login token. Use demo for competition checks. All listed match IDs work. GET /api/matches/:id accepts an optional completed cycle query parameter. Match records include updated (last delivery time in Unix milliseconds) and waiting (true while a scheduled fixture is blocked by an earlier shared-team fixture, otherwise false). GET /api/results lists the most recent 100 results. The balls and leaderboard routes accept cycle. Ask accepts an optional completed cycle in its JSON body. The socket matchId and since parameters identify a room and its own exclusive cursor. The first listing remains demo.
 
 |Method and path|Input|Result|
 |---|---|---|
 |GET /api/health|none|{"status":"ok"}|
 |POST /api/auth/signup|email, password, name|token and user|
 |POST /api/auth/login|email, password|token and user|
-|GET /api/matches|none|matches with state and sequence|
+|GET /api/matches|none|matches with state, sequence, updated and waiting|
 |GET /api/matches/:id/balls?since=<seq>|exclusive cursor, optional tail|balls ascending|
 |GET /ws?matchId=<id>&since=<seq>|raw upgrade|JSON type ball, integer seq plus scoring fields. Separate chat and commentary frames|
 |POST /api/matches/:id/predictions|innings, over, bucket, optional cycle|receipt. 0-5, 6-10 or 11+|

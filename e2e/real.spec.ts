@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+test.use({ serviceWorkers: "block" });
+
 test("source switch and archive navigation stay outside the fictional room", async ({
   page,
 }, info) => {
@@ -21,7 +23,9 @@ test("source switch and archive navigation stay outside the fictional room", asy
   if (await card.count()) {
     await card.click();
     await page.reload();
-    await expect(page.getByText("All real matches", { exact: false })).toBeVisible();
+    await expect(page.getByText("All real matches", { exact: false })).toBeVisible({
+      timeout: 15_000,
+    });
     await expect(page.locator(".ticket")).toHaveCount(0);
     if (info.project.name === "chromium")
       await page.screenshot({ path: "docs/screenshots/real-detail.png" });

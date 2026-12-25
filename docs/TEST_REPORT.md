@@ -35,3 +35,11 @@ The official Cricsheet seven-day download supplied 60 completed records across 1
 
 Synthetic provider tests cover normalizing supported statuses, rejecting unknown stages, omitting extra fields, counting legal balls, penalties, request coalescing, disk-backed quota reservation and HTTP 429 plus network failure while simulated deliveries continue. The existing replay test missed its polling deadline during a busy parallel run and passed separately without a timeout change. The simulator status endpoint recorded a maximum 3409 ms post-commit gap during concurrent local work. These are not public performance measurements.
 The clean rerun passed 24 tests in 17 files. A separate 50-client demo check delivered 550/550 frames with no duplicates or reordering. Maximum latency 154 ms, maximum sampled interval 2823 ms and replay 80 ms.
+
+## Cricket experience audit, December 25
+
+`npm run check` passes lint, type checks, the production build and 28 Vitest cases in 19 files. New cases cover the shared-team fixture guard, multi-run extras with free hit, race-aware delivery reconciliation across 1,200 balls and local inference priority with slot release on failure. Playwright passed 25 cases across Chromium, Firefox and WebKit; the two Chromium-only offline reload cases skip on the other engines. One busy parallel run timed out waiting for the Cricsheet detail reload and passed on rerun; that wait now allows 15 seconds.
+
+A 30-second delivery probe recorded 14 demo updates at 2045, 2168 and 2225 ms minimum, average and maximum intervals. `/api/status` reported a 2245 ms maximum post-commit gap, zero errors and `stalled: false` with commentary enabled. The three scheduled fixtures finished; demo and harbour remain the live rooms. The local browser probe returned 200 for Ask, 200 for praise and 422 for a threat. Screenshots `home*`, `light*`, `dark*`, `real*`, `analysis`, `schedule`, `standings`, `players`, `ask`, `brief`, `scorecard-full`, `mobile-live` and `tour.gif` were regenerated from this build. Since all three local scheduled fixtures had finished, the Schedule capture adds one synthetic upcoming fixture through a controlled `/api/matches` response.
+
+Not verified: production deployment or Azure resources, public WSS, keyed live CricketData scores, actual push delivery and screen-reader review.

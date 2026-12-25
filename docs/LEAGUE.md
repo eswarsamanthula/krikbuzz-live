@@ -1,18 +1,18 @@
-# Four Cities T20
+# Krikbuzz T20 League
 
-All clubs, players and fixtures are fictional. Runs, dismissals and partnerships come from the reducer. The first listed side takes the simulated toss and bats first. There is no external feed.
+All clubs, players and fixtures are fictional. Six clubs compete: the four original sides plus Surat Swifts and Indore Arrows for the scheduled fixtures. Runs, dismissals and partnerships come from the reducer. The first listed side takes the simulated toss and bats first. There is no external feed.
 
 ## Browsing
 
-The root and /#/home show the fixture directory. Search by room ID, team or player. Dates use the browser clock. A repeating room appears under today, scheduled fixtures use their start time and archived rounds use completion time. The featured card opens the live game. Results link to an immutable cycle. The Analysis tab charts runs by over and cumulative scoring rate. Expand an over to inspect deliveries. The Info tab lists the elevens and head-to-head record.
+The root and /#/home show the fixture directory. Search by room ID, team or player. Dates use the browser clock. A repeating room appears under today, scheduled fixtures use their start time and archived rounds use completion time. The featured card opens the live game. Results link to an immutable cycle. The match centre syncs live cards through one socket per fixture and shows the last confirmed update time. Each new round keeps the previous result one tap away with a scorecard link. The Analysis tab charts runs by over and cumulative scoring rate. Expand an over to inspect deliveries. The Info tab lists the elevens and head-to-head record. Phones use a bottom dock with Home, Matches, Schedule, Results and a More sheet.
 
 Team rankings use the latest 100 recorded results with two points for a win and one for a tie. Player totals use the same window. A match leaderboard instead scores fan predictions. My Predictions reads the latest 40 tickets per room. Fan chat belongs to the room across rounds.
 
 ## Storage and timing
 
-Migrations 007 and 008 keep existing users and deliveries, assign legacy chat and tickets to demo and scope new tickets by match. Startup takes an advisory transaction lock. Three simulated historical games run through the same engine once. They have factual delivery logs without invented model output. Earlier demo cycles from before migration remain in balls, without retroactively created result snapshots.
+Migrations 007 and 008 keep existing users and deliveries, assign legacy chat and tickets to demo and scope new tickets by match. Migration 010 aligns unstarted scheduled fixtures with Surat Swifts and Indore Arrows while preserving played deliveries and lineups. Startup takes an advisory transaction lock. Three simulated historical games run through the same engine once. They have factual delivery logs without invented model output. Earlier demo cycles from before migration remain in balls, without retroactively created result snapshots.
 
-Two repeaters run at different cadences. Demo targets 2.6 seconds, harbour 5.2 seconds plus polling. Three scheduled games begin 3, 24 and 48 hours after first fixture creation. Each finishes once. The secondary scheduler processes at most two due fixtures per pass. There is no public fixture creation endpoint. Results are saved with the last delivery. Each room has its own socket offset, prediction locks, standings and persisted line writes. A single AI worker leases one caption at a time and favors the newest eligible delivery across rooms. During high load an older backlog may wait.
+Two repeaters run at different cadences. Demo targets 2.1 seconds, harbour 5.2 seconds plus polling. Three scheduled fixtures (summit, return, finale) begin 3, 24 and 48 hours after first fixture creation. A transaction lock and shared-team check make a scheduled fixture wait while an earlier shared-team fixture is unfinished; the API reports this as waiting. Each scheduled fixture finishes once. The secondary scheduler processes at most two due fixtures per pass. There is no public fixture creation endpoint. Results are saved with the last delivery. Each room has its own socket offset, prediction locks, standings and persisted line writes. A single AI worker leases one caption at a time and favors the newest eligible delivery across rooms. Local commentary takes the single inference slot ahead of waiting interactive work, and a bounded queue rejects excess non-urgent requests. During high load an older backlog may wait.
 
 ## Reproducing checks
 

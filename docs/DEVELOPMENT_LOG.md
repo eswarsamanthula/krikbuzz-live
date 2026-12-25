@@ -52,3 +52,5 @@ December 22 · 476dbb2 introduced the README and diagrams. c96d690 added favorit
 
 
 Real Cricket stage · Added isolated providers, local cache, test fixtures and separate navigation. No new migration or cloud service. Cricsheet records are stored outside Git. CricketData credentials were unavailable.
+
+December 25 - Cricket experience audit. Migration 010 and a fixture guard stop shared-team scheduled fixtures from overlapping the two repeaters, and the wait is visible in the API. Homepage cards sync through per-match sockets with a last update time, archived rounds stay reachable from the match page and results list, and the scoreboard adds phase, free-hit, over-transition and last-ball context. Phones move secondary destinations into a More sheet behind a bottom dock. Local commentary overtakes waiting interactive inference tasks. Verified with 28 Vitest cases and 25 Playwright cases across Chromium, Firefox and WebKit (2 Chromium-only offline skips).

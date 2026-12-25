@@ -1,18 +1,28 @@
 import { randomInt } from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import { type Ball, draw, initial, play, type Shot, type State } from "../shared/engine";
+import { type Ball, delivery, initial, play, type Shot, type State } from "../shared/engine";
 import { type DB, tx } from "./db";
 import { room } from "./fixtures";
 import { aiEnabled } from "./llm";
 import { settle } from "./picks";
 export async function tick(db: DB, fixture?: Shot, id = "demo") {
   return tx(db, async (c) => {
+    if (id !== "demo" && id !== "harbour") {
+      await c.query("SELECT pg_advisory_xact_lock(428014)");
+      const conflict = await c.query(
+        `SELECT 1 FROM matches m JOIN matches earlier ON earlier.sides && m.sides
+ WHERE m.id=$1 AND NOT earlier.repeating AND (earlier.starts,earlier.id)<(m.starts,m.id)
+ AND coalesce(earlier.state->>'result','')='' LIMIT 1`,
+        [id],
+      );
+      if (conflict.rowCount) return;
+    }
     const row = (await c.query("SELECT * FROM matches WHERE id=$1 FOR UPDATE", [id])).rows[0];
     if (!row || row.starts.getTime() > Date.now() || (!row.repeating && row.state?.result)) return;
     if (!fixture && row.due.getTime() > Date.now()) return;
     const state: State = row.state ? { ...row.state, sides: row.sides } : initial(1, row.sides);
-    const { state: next, ball } = play(state, fixture ?? draw(randomInt(2147483647)));
+    const { state: next, ball } = play(state, fixture ?? delivery(randomInt(2147483647), state));
     const event: Ball = {
       ...ball,
       matchId: id,
@@ -23,7 +33,7 @@ export async function tick(db: DB, fixture?: Shot, id = "demo") {
     await c.query("INSERT INTO balls(match,seq,body) VALUES($3,$1,$2)", [event.seq, event, id]);
     await c.query(
       "UPDATE matches SET state=$1,seq=$2,due=clock_timestamp()+($4::int * interval '1 millisecond') WHERE id=$3",
-      [next, event.seq, id, id === "demo" ? 2600 : 5200],
+      [next, event.seq, id, id === "demo" ? 2100 : 5200],
     );
     await settle(c, event, next);
     if (next.result)
@@ -96,7 +106,10 @@ export async function latest(db: DB, id = "demo", cycle?: number) {
         "SELECT m.id,m.starts,m.sides,false AS repeating,r.state,(SELECT max(seq) FROM balls WHERE match=$1 AND (body->>'cycle')::int=$2) AS seq FROM matches m JOIN results r ON m.id=r.match WHERE m.id=$1 AND r.cycle=$2",
         [id, cycle],
       )
-    : await db.query("SELECT * FROM matches WHERE id=$1", [id]);
+    : await db.query(
+        "SELECT m.*,EXISTS(SELECT 1 FROM matches e WHERE NOT e.repeating AND e.sides && m.sides AND (e.starts,e.id)<(m.starts,m.id) AND coalesce(e.state->>'result','')='' AND m.starts<=now() AND NOT m.repeating) waiting FROM matches m WHERE id=$1",
+        [id],
+      );
   if (!row) throw Object.assign(Error("Unknown match"), { statusCode: 404 });
   return snapshot(row);
 }
@@ -115,6 +128,8 @@ function snapshot(row: {
     seq: Number(row.seq),
     state: row.state ? { ...row.state, sides: row.sides } : initial(1, row.sides),
     simulated: true,
+    updated: (row as { updated?: number }).updated,
+    waiting: (row as { waiting?: boolean }).waiting,
     commentaryEnabled: aiEnabled(),
   };
 }
@@ -129,9 +144,11 @@ export function feed(api: FastifyInstance, db: DB) {
       throw Object.assign(Error("Unknown match"), { statusCode: 404 });
   });
   api.get("/api/matches", async () => ({
-    matches: (await db.query("SELECT * FROM matches ORDER BY id='demo' DESC,starts")).rows.map(
-      snapshot,
-    ),
+    matches: (
+      await db.query(
+        "SELECT m.*, (SELECT (body->>'at')::float8 FROM balls WHERE match=m.id AND seq=m.seq) updated, EXISTS(SELECT 1 FROM matches e WHERE NOT e.repeating AND e.sides && m.sides AND (e.starts,e.id)<(m.starts,m.id) AND coalesce(e.state->>'result','')='' AND m.starts<=now() AND NOT m.repeating) waiting FROM matches m ORDER BY id='demo' DESC,starts",
+      )
+    ).rows.map(snapshot),
   }));
   api.get("/api/results", async () => ({
     results: (

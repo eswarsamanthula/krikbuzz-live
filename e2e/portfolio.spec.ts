@@ -8,11 +8,14 @@ test("favorites persist, player details and mobile standings fit", async ({ page
   await page.reload();
   await button("★ Favorites").click();
   await expect(page.locator(".fixture")).toHaveCount(1);
+  await page.locator(".dock summary").click();
   await page.getByRole("link", { name: "Teams", exact: true }).click();
   await button("Favorite Goa Marlins").click();
+  await page.locator(".dock summary").click();
   await page.getByRole("link", { name: "Players", exact: true }).click();
   await page.locator(".player summary").first().click();
   await expect(page.getByText(/Recent scores/).first()).toBeVisible();
+  await page.locator(".dock summary").click();
   await page.getByRole("link", { name: "Standings", exact: true }).click();
   await expect(page.getByText("NRR")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
