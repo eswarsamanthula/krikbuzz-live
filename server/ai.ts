@@ -2,7 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import type { Ball, State } from "../shared/engine";
 import { rate } from "../shared/engine";
-import { fail, user } from "./auth";
+import { fail } from "./auth";
 import type { DB } from "./db";
 import { latest } from "./feed";
 import { room } from "./fixtures";
@@ -53,7 +53,6 @@ export function ask(api: FastifyInstance, db: DB, model: Generate) {
     "/api/matches/:id/ask",
     { config: { rateLimit: { max: 15, timeWindow: 60000 } } },
     async (req) => {
-      await user(req, db);
       const { question, cycle } = z
         .object({
           cycle: z.number().int().positive().optional(),

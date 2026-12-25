@@ -57,7 +57,7 @@ Ask the Match maps a question to a supported statistic. The server computes the 
 
 ### What changed the game?
 
-Open **Ask** after signing in. Qwen selects a focus from batting, bowling or tempo. The brief lists the supporting figures, a candidate turning point with the score before and after, and the delivery number. Completed innings and archived results have on-demand summaries. Statistics and report wording are rendered by code. Responses are cached per match, round, innings and over.
+Open **Ask** for an answer without signing in; sign in to load the AI brief. Qwen selects a focus from batting, bowling or tempo. The brief lists the supporting figures, a candidate turning point with the score before and after, and the delivery number. Completed innings and archived results have on-demand summaries. Statistics and report wording are rendered by code. Responses are cached per match, round, innings and over.
 
 ## Run locally
 
@@ -75,7 +75,7 @@ node -e "require('node:fs').copyFileSync('.env.example','.env',1)"
 3. Keep `PORT=4280` and `ORIGIN=http://localhost:4280` paired. For AI, follow the [model setup](docs/LOCAL_AI.md) and set `AI_PROVIDER=local` with `AI_DAILY_LIMIT=85000`. Leave hosted credentials blank. With the default zero limit, scores and picks work while AI is disabled.
 4. Run `npm run build` then `npm start`. Startup applies migrations and seeds missing fixtures. Open [localhost:4280](http://localhost:4280) in your browser.
 
-**Test login** — Choose Sign in → Create account. Use a disposable address at example.org and a unique password of at least eight characters. Sign out and sign in with the same credentials. Admin access requires a private database role change. There are no shared passwords.
+**Test login** — Choose Sign in → Create account. Use a disposable address at example.org and a unique password of at least eight characters. Sign out and sign in with the same credentials. Admin access is granted only by promoting a verified account with `npm run admin -- you@example.org` (or a private database role change). There are no shared passwords.
 
 <details>
 <summary>Routes, configuration and repository map</summary>

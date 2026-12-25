@@ -818,7 +818,9 @@ function Screen({
                     {tab === 7 && <Info state={state} starts={starts} />}
                     {(tab === 4 || tab === 5) && (
                       <>
-                        {token ? (
+                        {tab === 4 && !token ? (
+                          signin
+                        ) : (
                           <form key={tab} onSubmit={submit}>
                             <label>
                               {tab === 4 ? "Message" : "Ask about this innings"}
@@ -836,8 +838,6 @@ function Screen({
                               {pending ? "Checking…" : "Send"}
                             </button>
                           </form>
-                        ) : (
-                          signin
                         )}
                         {tab === 4 ? (
                           talk.length ? (

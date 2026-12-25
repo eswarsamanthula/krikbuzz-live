@@ -313,7 +313,7 @@ span.maximum{background:#ffca68;color:#102f29;border-color:transparent}
 .strip span{padding-inline:3px}
 @media(prefers-reduced-motion:no-preference){
  .digits,.last-ball,.strip span:last-of-type{animation:delivery-in .18s ease-out}
- @keyframes delivery-in{from{transform:translateY(3px);opacity:.75}to{transform:translateY(0);opacity:1}}
+ @keyframes delivery-in{from{transform:translateY(3px)}to{transform:translateY(0)}}
 }
 @media(max-width:830px){
  header nav.global{display:none}

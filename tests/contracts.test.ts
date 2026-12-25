@@ -40,7 +40,8 @@ test("race pick with first ball, typed Ask refusal and provider outage", async (
     expect((await db.query("SELECT * FROM picks")).rowCount).toBe(
       response.statusCode === 200 ? 1 : 0,
     );
-    const query = (question: string) => send("ask", { question });
+    const query = (question: string) =>
+      api.inject({ method: "POST", url: "/api/matches/demo/ask", payload: { question } });
     expect((await query("Score?")).json()).toEqual({
       answer: "4 runs for 0 wickets.",
       seq: 1,
