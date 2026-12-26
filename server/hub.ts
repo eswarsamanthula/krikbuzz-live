@@ -36,6 +36,8 @@ export function hub(api: FastifyInstance, db: DB, origin: string) {
             );
           for (const ball of (await batches.get(key)) ?? []) {
             if (!offsets.has(socket)) break;
+            // A committed delivery may have reached this socket during the replay query.
+            if (ball.seq <= (offsets.get(socket) ?? last)) continue;
             socket.send(JSON.stringify(ball));
             last = ball.seq;
             offsets.set(socket, last);
@@ -101,7 +103,14 @@ export function hub(api: FastifyInstance, db: DB, origin: string) {
         rooms.get(s) === ((event as { matchId?: string }).matchId ?? "demo") &&
         s.readyState === WebSocket.OPEN &&
         s.bufferedAmount < 128000
-      )
+      ) {
+        const ball = event as Ball;
+        if (ball.type === "ball") {
+          // Only fast-path contiguous deliveries. Replay owns any gaps.
+          if (offsets.get(s) !== ball.seq - 1) continue;
+          offsets.set(s, ball.seq);
+        }
         s.send(data);
+      }
   };
 }

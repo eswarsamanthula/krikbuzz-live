@@ -46,9 +46,10 @@ export function provider(db: DB): Generate {
     const key = process.env.GROQ_API_KEY,
       local = process.env.AI_PROVIDER === "local",
       configured = Number(process.env.AI_DAILY_LIMIT ?? 0),
-      daily = local ? configured : Math.min(configured, 1000),
+      daily = local ? configured : Math.min(configured, 100),
       limit = task === "commentary" ? Math.floor(daily * 0.8) : daily,
       reserved = local ? 0 : 4096;
+    if (limit < 1) throw Error("AI daily limit");
     if (!aiEnabled()) throw Error("AI not configured");
     const quota = local
       ? await db.query(
@@ -57,7 +58,7 @@ export function provider(db: DB): Generate {
         )
       : await db.query(
           "INSERT INTO usage(day,requests,tokens,reserved) VALUES(current_date,1,0,$3) ON CONFLICT(day) DO UPDATE SET requests=usage.requests+1,reserved=usage.reserved+$3 WHERE usage.requests<$1 AND usage.tokens+usage.reserved+$3<=$2 RETURNING requests",
-          [limit, 200000, reserved],
+          [limit, task === "commentary" ? 160000 : 200000, reserved],
         );
     if (!quota.rowCount) throw Error("AI daily limit");
     let held = reserved;

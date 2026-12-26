@@ -60,7 +60,7 @@ test("hosted Groq stops at the daily request and token ceilings", async () => {
   vi.stubGlobal("fetch", fetchMock);
   const db = await database();
   try {
-    await db.query("INSERT INTO usage(day,requests,tokens,reserved) VALUES(current_date,1000,0,0)");
+    await db.query("INSERT INTO usage(day,requests,tokens,reserved) VALUES(current_date,100,0,0)");
     await expect(provider(db)("moderation", "", {}, ["allow", "block"])).rejects.toThrow(
       "AI daily limit",
     );
@@ -69,6 +69,11 @@ test("hosted Groq stops at the daily request and token ceilings", async () => {
       "AI daily limit",
     );
     expect(fetchMock).not.toHaveBeenCalled();
+    await db.query("UPDATE usage SET tokens=159000 WHERE day=current_date");
+    await expect(provider(db)("commentary", "", { runs: 1 }, ["A", "B"])).rejects.toThrow(
+      "AI daily limit",
+    );
+    expect(await provider(db)("moderation", "", {}, ["allow", "block"])).toBe("allow");
   } finally {
     await db.end();
   }
@@ -83,7 +88,7 @@ test("Groq serves and caches a grounded insights brief", async () => {
     api = app();
   try {
     for (const bat of [4, 1, 6, 0, 0, 2]) await tick(db, { bat });
-    await db.query("UPDATE balls SET line='saved'");
+    // A pending commentary line must not starve a hosted brief.
     auth(api, db, randomUUID());
     insights(api, db, provider(db));
     const { token } = (

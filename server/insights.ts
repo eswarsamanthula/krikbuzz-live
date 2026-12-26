@@ -83,11 +83,8 @@ export function insights(api: FastifyInstance, db: DB, model: Generate) {
         fail(429, "Another brief is running. Try again shortly.");
       busy = true;
       try {
-        const pending = await db.query(
-          "SELECT 1 FROM balls WHERE line IS NULL AND lease<>'infinity' AND (body->>'at')::bigint>$1 LIMIT 1",
-          [Date.now() - 10000],
-        );
-        if (pending.rowCount) fail(429, "Finishing live commentary. Retry in a moment.");
+        // The local inference queue already prioritizes commentary. A rolling
+        // ten-second backlog across rooms can otherwise starve every brief.
         const rows = await db.query(
           "SELECT body FROM balls WHERE match=$1 AND (body->>'cycle')::int=$2 AND (body->>'innings')::int=$3 AND seq<=$4 ORDER BY seq",
           [id, s.cycle, innings, seq],

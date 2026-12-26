@@ -1,4 +1,8 @@
-# Deployment runbook • not yet deployed
+# Deployment runbook
+
+[Live service](https://krikbuzz-live-b5gl.onrender.com) on Render. [Free instances](https://render.com/docs/free) can sleep after 15 minutes without inbound traffic. Continuous unattended scoring remains unverified. The local timing patch requires a new live test after release.
+
+The following alternative VM instructions are historical planning notes.
 
 Use an approved continuously running Linux VM with persistent disk, PostgreSQL 17 and a TLS reverse proxy. Verify cost, regional availability, network, off-host backups and domain ownership first. The Stage 0 comparison favored a small persistent VM. No account or funded service has been selected. A sleeping host and a local tunnel fail the uptime requirement.
 

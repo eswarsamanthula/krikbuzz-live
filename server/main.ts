@@ -34,7 +34,7 @@ chat(api, db, model, broadcast);
 api.after(() => ask(api, db, model));
 const jobs = worker(db, model, broadcast);
 insights(api, db, model);
-const clock = simulator(db, alerts(api, db));
+const clock = simulator(db, alerts(api, db), broadcast);
 api.get("/api/status", clock.metrics);
 api.addHook("onClose", async () => {
   clearInterval(jobs);

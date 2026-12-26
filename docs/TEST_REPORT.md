@@ -1,4 +1,13 @@
 # QA evidence
+
+## Render verification on 26 December 2026
+
+Signup and login returned 200. Anonymous and fan simulation attempts returned 401 and 403. No authenticated admin was available for the positive test. A prediction placed before the over returned 200. The locked over returned 409. Four runs earned the expected three points on the leaderboard for a 6–10 pick.
+
+One of six chat attempts returned 429. Four attempts used blank text to avoid posting spam. Abuse and valid chat both returned 503. Score and unrelated questions returned 503 twice each. Both current and prior innings briefs returned 429. A 601.818 second sample contained 187 commentary lines for 206 deliveries. Cached selections prevent attribution to fresh inference.
+
+Chrome viewport checks across 320, 390, 768 and 1440 px found no page overflow or script exceptions in 27 tab checks. These were emulated widths.
+
 Run npm run check after configuring a disposable TEST_DATABASE_URL with database name kriktest. The suite truncates test tables with cascade. Never point it to a shared or production database. The simulator service should use a separate database.
 
 - Vitest exercises health, configuration, deterministic replay, free hits, scores, all-out, ties, exclusive history, two timers, login, role escalation, raw WebSockets, score buckets, duplicate requests, rate limits and model faults.

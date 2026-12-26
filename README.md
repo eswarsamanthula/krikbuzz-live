@@ -9,7 +9,9 @@
 
 **Krikbuzz Live** is a mobile-first cricket scorebook for a fictional T20 league. Watch a chase, predict the next over, or ask who leads the innings. Every league player, club, fixture and delivery is simulated. The separate Real Cricket view displays attributed third-party records.
 
-**Local release · Public deployment pending**  
+**[Open Krikbuzz Live](https://krikbuzz-live-b5gl.onrender.com)**
+
+PostgreSQL connections with `sslmode=no-verify` use TLS but skip server certificate checking. Use a trusted CA and full hostname verification for production.
 [Run locally](#run-locally) · [Architecture](ARCHITECTURE.md) · [API](docs/API_CONTRACTS.md) · [Test evidence](docs/TEST_REPORT.md) · [Limitations](docs/KNOWN_LIMITATIONS.md)
 
 ![Krikbuzz T20 League match centre, captured locally](docs/screenshots/home1440.png)
@@ -53,7 +55,7 @@ Previously visited public scorecards can reopen offline. Voice dictation depends
 
 The TypeScript engine owns every run, wicket and legal ball. **Qwen2.5 0.5B Instruct** can run locally through llama.cpp, or Groq can serve hosted inference. With Groq, the background worker asks the model once for each kind of delivery (wicket/dismissal, wide, no-ball, bye, leg bye, dot, four, six or other runs) and stores the chosen caption style in `commentary_choices`; later balls of that kind reuse the choice while the server renders fresh verified facts. The ball reaches fans independently of inference.
 
-`AI_DAILY_LIMIT` caps daily requests. Commentary stops at 80% of that ceiling, keeping the rest available for Ask and chat moderation. Hosted calls are also clamped to 1,000 requests and reserve tokens against a 200,000-token daily ceiling; the Render deployment uses `AI_PROVIDER=groq` and `AI_DAILY_LIMIT=900`.
+Hosted inference uses the lower of `AI_DAILY_LIMIT` and 100 requests per database day. Commentary stops at 80% of that request budget or 160,000 tokens, leaving room for Ask, briefs and moderation within 200,000 tokens. These are application safeguards. Check [Groq limits](https://console.groq.com/docs/rate-limits) for the actual account and model. Cached commentary reuses a model selection for similar deliveries.
 
 Ask the Match maps a question to a supported statistic. The server computes the answer from the selected innings. Moderation evaluates chat before publishing it. The model can misclassify a question or repeat a caption style. [Local setup and constraints](docs/LOCAL_AI.md) · [AI usage log](docs/AI_USAGE_LOG.md)
 

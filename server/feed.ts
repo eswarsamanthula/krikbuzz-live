@@ -30,10 +30,10 @@ export async function tick(db: DB, fixture?: Shot, id = "demo") {
       seq: Number(row.seq) + 1,
       at: Date.now(),
     };
-    await c.query("INSERT INTO balls(match,seq,body) VALUES($3,$1,$2)", [event.seq, event, id]);
     await c.query(
-      "UPDATE matches SET state=$1,seq=$2,due=clock_timestamp()+($4::int * interval '1 millisecond') WHERE id=$3",
-      [next, event.seq, id, id === "demo" ? 2100 : 5200],
+      `WITH recorded AS (INSERT INTO balls(match,seq,body) VALUES($3,$2,$5))
+       UPDATE matches SET state=$1,seq=$2,due=statement_timestamp()+($4::int * interval '1 millisecond') WHERE id=$3`,
+      [next, event.seq, id, id === "demo" ? 1550 : 5200, event],
     );
     await settle(c, event, next);
     if (next.result)
@@ -64,9 +64,14 @@ export async function prune(db: DB) {
   );
   return rows[0] as { results: number; balls: number };
 }
-export function simulator(db: DB, notify?: (ball: Ball) => Promise<void>) {
+export function simulator(
+  db: DB,
+  notify?: (ball: Ball) => Promise<void>,
+  publish?: (ball: Ball) => void,
+) {
   async function advance(id = "demo") {
     const event = await tick(db, undefined, id);
+    if (event) publish?.(event);
     if (event?.wicket && notify)
       void notify(event).catch(() => console.error("Wicket alert unavailable"));
     return event;
@@ -113,7 +118,7 @@ export function simulator(db: DB, notify?: (ball: Ball) => Promise<void>) {
   void ensureSchedule(db).catch(() => console.error("Schedule refill failed"));
   void prune(db).catch(() => console.error("History prune failed"));
   void run();
-  const timer = setInterval(run, 500);
+  const timer = setInterval(run, 250);
   return {
     stop: () => {
       clearInterval(timer);

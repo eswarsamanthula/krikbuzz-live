@@ -32,10 +32,18 @@ export function chat(
       await c.query("INSERT INTO attempts(fan) VALUES ($1)", [fan.id]);
     });
     const { text } = z.object({ text: z.string().trim().min(1).max(360) }).parse(req.body);
+    // Reject direct personal insults even when model capacity is exhausted.
+    const normalized = text.normalize("NFKC").replace(/[\u200b-\u200d]/g, "");
+    if (
+      /\b(?:you(?:\s+are|['’]re)?|u(?:\s+r)?)\s+(?:(?:an?|stupid|complete|absolute|total)\s+)*(?:idiot|moron|loser|asshole)\b/i.test(
+        normalized,
+      )
+    )
+      fail(422, "Message rejected");
     const verdict = await model(
       "moderation",
       "Block threats, personal abuse, slurs and obfuscated attacks in English, Hinglish, Hindi, Telugu and Tamil. Allow cricket criticism and banter.",
-      { text: text.normalize("NFKC").replace(/[\u200b-\u200d]/g, "") },
+      { text: normalized },
       ["allow", "block"],
     ).catch(() => fail(503, "Retry later"));
     // Narrow exception for unambiguous criticism of play after a valid model verdict.

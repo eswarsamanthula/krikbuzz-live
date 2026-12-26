@@ -1,3 +1,11 @@
+# Delivery verification on 26 December 2026
+
+Production server timestamps covered 602.534 seconds. Of 211 consecutive gaps, 100 reached 3 seconds. Median 2.999 s, p95 3.034 s, maximum 3.838 s. A second overlapping window had 113 violations in 205 gaps.
+
+Over 71.288 seconds including setup and replay, 50 live clients received all 1,150 messages in order without duplicates. Median 654 ms, p95 986 ms, p99 1,214 ms, max 1,225 ms measured from event time to receipt without clock correction. Reconnect caught up in 1,059 ms. A separate cursor check returned offsets 1 through 5 in order.
+
+Patched local server with AI disabled, 66.828 seconds including setup and replay, 50 clients, 1,900 messages, zero losses, duplicates or ordering errors. Median 9 ms, p95 26 ms, p99 41 ms, max 73 ms. Longest ball gap 1,812 ms. Replay 67 ms. Repeat both thresholds on Render before claiming a pass.
+
 # Local measurement • 21 Dec 2026
 Run node scripts/load.mjs with service running. Windows, Node 24.18, PostgreSQL 17, i5-1334U, 16 GB, local loopback, no active LLM. Precommit event timestamp to receipt in the same machine clock domain. 20 consecutive live events per cohort on the stage 6 backend. Each duration includes connection setup and a tail wait. Recovery requests the five most recent events on a new connection.
 

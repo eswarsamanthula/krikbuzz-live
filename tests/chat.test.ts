@@ -42,6 +42,22 @@ test("moderation contract, timeout, sixth attempt", async () => {
     );
   expect(codes).toEqual([200, 422, 503, 422, 422, 429]);
   expect(events).toHaveLength(1);
+  const other = (
+    await api.inject({
+      method: "POST",
+      url: "/api/auth/signup",
+      payload: { email: "second@example.org", password: randomUUID(), name: "second" },
+    })
+  ).json();
+  // The model stub has no replies left and would throw.
+  const blocked = await api.inject({
+    method: "POST",
+    url: "/api/matches/demo/chat",
+    headers: { authorization: "Bearer " + other.token },
+    payload: { text: "You are a stupid idiot" },
+  });
+  expect(blocked.statusCode).toBe(422);
+  expect(events).toHaveLength(1);
   await api.close();
   await db.end();
 });
