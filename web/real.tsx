@@ -3,7 +3,7 @@ import type { Feed, RealGame, Stage } from "../shared/real";
 
 function Source({ feed: f }: { feed: Feed }) {
   return (
-    <p>
+    <p className="source-note">
       <a
         href={
           f.source === "Cricsheet" ? "https://cricsheet.org/downloads/" : "https://cricketdata.org/"
@@ -12,7 +12,9 @@ function Source({ feed: f }: { feed: Feed }) {
         {f.source}
       </a>{" "}
       · {f.updated ? "Last fetched " + new Date(f.updated).toLocaleString() : "No update"} ·{" "}
-      {f.source === "Cricsheet" ? (
+      {f.source === "Cricsheet" && !f.updated ? (
+        "Historical archive."
+      ) : f.source === "Cricsheet" ? (
         <>
           Historical results. Derived from Cricsheet under the{" "}
           <a href="https://opendatacommons.org/licenses/by/1-0/">ODC Attribution License</a>.
@@ -22,7 +24,7 @@ function Source({ feed: f }: { feed: Feed }) {
       ) : (
         "Updates unavailable."
       )}{" "}
-      {f.message}
+      {!f.message?.startsWith("Historical results remain") && f.message}
     </p>
   );
 }
@@ -75,6 +77,7 @@ export function Real({ id }: { id: string }) {
   const [feeds, set] = useState<Feed[]>([]),
     [error, warn] = useState(false),
     [tab, change] = useState<Stage>("Completed"),
+    [competition, filter] = useState(""),
     [query, search] = useState("");
   useEffect(() => {
     const c = new AbortController();
@@ -96,10 +99,20 @@ export function Real({ id }: { id: string }) {
     };
   }, []);
   const active = feeds.flatMap((f) => f.games.map((g) => ({ g, f })));
+  const provider = feeds.find((f) => f.source === "CricketData");
+  const archive = active.filter(({ f }) => f.source === "Cricsheet").length;
+  const disabled =
+    provider?.message?.startsWith("Historical results remain") || (!provider && archive > 0);
+  const unavailable = error || (!disabled && !!provider?.message && !provider.games.length);
+  const filtered = !!query.trim() || !!competition;
+  const competitions = Array.from(
+    new Set(active.map(({ g }) => g.competition).filter((c): c is string => !!c)),
+  ).sort();
   const selected = active.find((x) => x.g.id === id);
   const games = active.filter(
     ({ g }) =>
       g.stage === tab &&
+      (!competition || competition === g.competition) &&
       [...g.teams, g.competition].join(" ").toLowerCase().includes(query.toLowerCase().trim()),
   );
   if (tab === "Upcoming") games.sort((a, b) => a.g.date.localeCompare(b.g.date));
@@ -124,7 +137,11 @@ export function Real({ id }: { id: string }) {
         <p role="alert">Real data unavailable. Live listings paused. Retrying automatically.</p>
       )}
       {!feeds.length && !error ? (
-        <p className="skeleton">Loading sources…</p>
+        <section aria-label="Loading matches" className="cards" role="status">
+          <p className="skeleton">Loading sources…</p>
+          <div aria-hidden="true" className="skeleton" />
+          <div aria-hidden="true" className="skeleton" />
+        </section>
       ) : id ? (
         <>
           <a href="#/real">← All real matches</a>
@@ -145,14 +162,100 @@ export function Real({ id }: { id: string }) {
                 {t}
               </button>
             ))}
+            <select
+              aria-label="Competition"
+              value={competition}
+              onChange={(e) => filter(e.target.value)}
+            >
+              <option value="">All competitions</option>
+              {competitions.map((c) => (
+                <option key={c}>{c}</option>
+              ))}
+            </select>
+          </div>
+          <div className="feed-status">
+            <b>
+              {disabled
+                ? "Live feed disabled"
+                : unavailable
+                  ? "Provider unavailable"
+                  : provider?.updated
+                    ? "Delayed feed"
+                    : "Awaiting provider update"}
+            </b>
+            {archive > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  change("Completed");
+                  search("");
+                  filter("");
+                }}
+              >
+                Browse archive · {archive} ↗
+              </button>
+            )}
           </div>
           {feeds
             .filter((f) => tab === "Completed" || f.source === "CricketData")
             .map((f) => (
               <Source key={f.source} feed={f} />
             ))}
-          {error && tab !== "Completed" ? null : !games.length ? (
-            <p>No {tab.toLowerCase()} matches available for this view.</p>
+          {(error && tab !== "Completed") || !games.length ? (
+            <section className="empty-feed" aria-live="polite">
+              <small>REAL CRICKET · {tab.toUpperCase()}</small>
+              <h2>
+                {tab !== "Completed" && disabled
+                  ? "Live coverage is off"
+                  : unavailable && (tab !== "Completed" || !archive)
+                    ? "Scores temporarily unavailable"
+                    : tab === "Completed" && disabled && !archive
+                      ? "No archive loaded yet"
+                      : filtered
+                        ? "No matches fit your filters"
+                        : tab === "Live"
+                          ? "No matches in play"
+                          : tab === "Upcoming"
+                            ? "No fixtures scheduled"
+                            : "No completed matches available"}
+              </h2>
+              <p>
+                {tab !== "Completed" && disabled
+                  ? "Live and upcoming scores are disabled here. You can follow ball-by-ball play in the simulated league."
+                  : disabled && !archive
+                    ? "There are no historical matches here yet. Follow the simulated league for live scores and predictions."
+                    : unavailable && !games.length
+                      ? "The match centre checks again every minute."
+                      : filtered
+                        ? "Try another competition or clear your search."
+                        : "Check another match list or follow a simulated T20."}
+              </p>
+              {filtered && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    search("");
+                    filter("");
+                  }}
+                >
+                  Clear filters
+                </button>
+              )}
+              {archive > 0 && tab !== "Completed" && (
+                <button
+                  type="button"
+                  className="action"
+                  onClick={() => {
+                    change("Completed");
+                    search("");
+                    filter("");
+                  }}
+                >
+                  Explore past matches
+                </button>
+              )}
+              <a href="#/home">Follow simulated T20 ↗</a>
+            </section>
           ) : (
             <div className="cards">
               {games.map(({ g, f }) => (

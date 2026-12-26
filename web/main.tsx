@@ -606,50 +606,70 @@ function Screen({
                     </b>
                   </div>
                 )}
-                {last && (
-                  <div className="last-ball" key={last.seq}>
-                    <div>
-                      <b>
-                        {last.wicket
-                          ? "Wicket"
-                          : last.extra
-                            ? mark(last) + " · " + last.runs
-                            : last.bat === 6
-                              ? "Six"
-                              : last.bat === 4
-                                ? "Four"
-                                : last.runs === 0
-                                  ? "Dot ball"
-                                  : last.runs + (last.runs === 1 ? " run" : " runs")}
-                      </b>{" "}
-                      {last.bowler} to {last.batter}
+                <div className="delivery-tools">
+                  {last && (
+                    <div className="last-ball" key={last.seq}>
+                      <div>
+                        <b>
+                          {last.wicket
+                            ? "Wicket"
+                            : last.extra
+                              ? mark(last) + " · " + last.runs
+                              : last.bat === 6
+                                ? "Six"
+                                : last.bat === 4
+                                  ? "Four"
+                                  : last.runs === 0
+                                    ? "Dot ball"
+                                    : last.runs + (last.runs === 1 ? " run" : " runs")}
+                        </b>{" "}
+                        {last.bowler} to {last.batter}
+                      </div>
+                      {i.free && !state.result && !interval && <strong>Free hit next</strong>}
+                      <time dateTime={new Date(last.at).toISOString()}>
+                        Last ball {new Date(last.at).toLocaleTimeString("en-GB")}
+                      </time>
                     </div>
-                    {i.free && !state.result && !interval && <strong>Free hit next</strong>}
-                    <time dateTime={new Date(last.at).toISOString()}>
-                      Last ball {new Date(last.at).toLocaleTimeString("en-GB")}
-                    </time>
+                  )}
+                  <div className="utilities">
+                    <StarButton
+                      item={"#/match/" + room + (archive ? "/" + archive : "")}
+                      label={teams.join(" vs ")}
+                    />
+                    <Share />
+                    {token && !fixed && <Alerts token={token} request={request} />}
                   </div>
-                )}
-                <div className="utilities">
-                  <StarButton
-                    item={"#/match/" + room + (archive ? "/" + archive : "")}
-                    label={teams.join(" vs ")}
-                  />
-                  <Share />
-                  {token && !fixed && <Alerts token={token} request={request} />}
                 </div>
-                <nav aria-label="Match centre">
-                  {tabs.map((t, k) => (
-                    <button
-                      type="button"
-                      key={t}
-                      aria-pressed={tab === k}
-                      onClick={() => change(k)}
-                    >
-                      {t}
-                    </button>
-                  ))}
-                </nav>
+                <div className="match-rail">
+                  <nav
+                    className="match-tabs"
+                    aria-label="Match centre"
+                    onScroll={(event) => {
+                      const rail = event.currentTarget;
+                      rail.toggleAttribute(
+                        "data-end",
+                        rail.scrollLeft + rail.clientWidth >= rail.scrollWidth - 1,
+                      );
+                    }}
+                  >
+                    {tabs.map((t, k) => (
+                      <button
+                        type="button"
+                        key={t}
+                        aria-pressed={tab === k}
+                        onClick={(event) => {
+                          change(k);
+                          event.currentTarget.scrollIntoView({
+                            block: "nearest",
+                            inline: "center",
+                          });
+                        }}
+                      >
+                        {t}
+                      </button>
+                    ))}
+                  </nav>
+                </div>
                 {error && !dialog && <p role="alert">{error}</p>}
                 <div className="columns">
                   <article>
@@ -711,7 +731,11 @@ function Screen({
                                         : b.runs === 1
                                           ? "1 run"
                                           : b.runs + " runs")}
-                                  {b.line && <small className="byline">AI</small>}
+                                  {b.line && (
+                                    <small className="byline" title="Model-selected commentary">
+                                      AI
+                                    </small>
+                                  )}
                                   {!b.line &&
                                     !fixed &&
                                     enabled &&
@@ -807,6 +831,12 @@ function Screen({
                       ) : (
                         <p>Standings appear after the first pick settles.</p>
                       ))}
+                    {tab === 5 && (
+                      <p className="ask-note">
+                        Ask the Match · AI selects a verified innings statistic.
+                        {!token && " Sign in for the AI match brief."}
+                      </p>
+                    )}
                     {tab === 5 && token && enabled && (
                       <Briefing
                         key={state.cycle}
@@ -833,6 +863,29 @@ function Screen({
                                 }
                               />
                             </label>
+                            {tab === 5 && (
+                              <div className="questions">
+                                {[
+                                  "What is the score?",
+                                  "Who is the top scorer?",
+                                  "What is the run rate?",
+                                ].map((q) => (
+                                  <button
+                                    type="button"
+                                    key={q}
+                                    onClick={(e) => {
+                                      const input = e.currentTarget.form?.querySelector("input");
+                                      if (input) {
+                                        input.value = q;
+                                        input.focus();
+                                      }
+                                    }}
+                                  >
+                                    {q}
+                                  </button>
+                                ))}
+                              </div>
+                            )}
                             {tab === 5 && <Voice />}
                             <button className="action" disabled={pending} type="submit">
                               {pending ? "Checking…" : "Send"}
