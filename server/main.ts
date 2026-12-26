@@ -4,7 +4,7 @@ import { alerts } from "./alerts";
 import { app } from "./app";
 import { auth } from "./auth";
 import { chat } from "./chat";
-import { config, migrate } from "./db";
+import { config, migrate, poolOptions } from "./db";
 import { feed, simulator } from "./feed";
 import { fixtures } from "./fixtures";
 import { hub } from "./hub";
@@ -14,7 +14,7 @@ import { predictions } from "./picks";
 import { real } from "./real";
 
 const env = config.parse(process.env);
-const db = new pg.Pool({ connectionString: env.DATABASE_URL });
+const db = new pg.Pool(await poolOptions(env.DATABASE_URL));
 db.on("error", () => console.error("Database connection interrupted"));
 if (
   process.env.NODE_ENV === "production" &&
@@ -36,6 +36,15 @@ const jobs = worker(db, model, broadcast);
 insights(api, db, model);
 const clock = simulator(db, alerts(api, db), broadcast);
 api.get("/api/status", clock.metrics);
+// Check the shared stream, so a healthy standby passes during rolling deploys.
+api.get("/api/ready", async (_, reply) => {
+  const result = await db.query(
+    "SELECT 1 FROM matches m JOIN balls b ON b.match=m.id AND b.seq=m.seq WHERE m.id='demo' AND (b.body->>'at')::bigint > $1",
+    [Date.now() - 30000],
+  );
+  if (!result.rowCount) return reply.code(503).send({ status: "stale" });
+  return { status: "ok" };
+});
 api.addHook("onClose", async () => {
   clearInterval(jobs);
   clock.stop();

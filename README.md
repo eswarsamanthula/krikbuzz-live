@@ -11,7 +11,7 @@
 
 **[Open Krikbuzz Live](https://krikbuzz-live-b5gl.onrender.com)**
 
-PostgreSQL connections with `sslmode=no-verify` use TLS but skip server certificate checking. Use a trusted CA and full hostname verification for production.
+PostgreSQL connections with `sslmode=no-verify` use TLS but skip server certificate checking. The server strips legacy SSL parameters from Supabase URLs and requires certificate and hostname verification against the bundled [official Supabase roots](https://github.com/supabase/cli/tree/edb86b937cc7130d711efe9f4e3015289c31dc5b/apps/cli/src/command-internal/supabase-ca-templates). The readiness endpoint `/api/ready` checks that the database has a demo delivery less than 30 seconds old.
 [Run locally](#run-locally) · [Architecture](ARCHITECTURE.md) · [API](docs/API_CONTRACTS.md) · [Test evidence](docs/TEST_REPORT.md) · [Limitations](docs/KNOWN_LIMITATIONS.md)
 
 ## Live service and UI preview

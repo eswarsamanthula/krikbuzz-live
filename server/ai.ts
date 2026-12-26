@@ -79,7 +79,7 @@ export function ask(api: FastifyInstance, db: DB, model: Generate) {
 }
 export function ballKind(b: Ball) {
   return b.wicket
-    ? "wicket:" + (b.dismissal ?? "")
+    ? "wicket:" + (b.dismissal ?? "").split(" b ")[0]
     : b.extra
       ? b.extra
       : b.runs === 0
@@ -118,8 +118,16 @@ export async function generate(db: DB, model: Generate, broadcast: (e: unknown) 
   const b: Ball = job.body,
     kind = ballKind(b),
     options = choices(b);
-  const cached = (await db.query("SELECT choice FROM commentary_choices WHERE kind=$1", [kind]))
-    .rows[0];
+  // Legacy wicket keys included the bowler. Only reuse the wording index,
+  // never names or scores from a previous ball.
+  const cached = (
+    await db.query(
+      `SELECT choice FROM commentary_choices
+       WHERE kind=$1 OR ($2::boolean AND split_part(kind,' b ',1)=$1)
+       ORDER BY (kind=$1) DESC, kind LIMIT 1`,
+      [kind, b.wicket === true],
+    )
+  ).rows[0];
   let lineSource: Ball["lineSource"] = "ai";
   let line = cached ? options[cached.choice] : undefined;
   if (!line) {

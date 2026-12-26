@@ -73,3 +73,29 @@ test("statistics come from stored deliveries and invalid model output falls back
     await db.end();
   }
 });
+
+test("wickets reuse a model choice without copying another bowler", async () => {
+  const db = await database();
+  try {
+    await db.query(
+      "INSERT INTO commentary_choices(kind,choice) VALUES('wicket:caught b Other Bowler',0)",
+    );
+    const event = await tick(db, { bat: 0, wicket: true, dismissal: "caught" });
+    let calls = 0;
+    await generate(
+      db,
+      async () => {
+        calls++;
+        throw Error("unavailable");
+      },
+      () => {},
+    );
+    const { body } = (await db.query("SELECT body FROM balls WHERE seq=1")).rows[0];
+    expect(calls).toBe(0);
+    expect(body.lineSource).toBe("ai");
+    expect(body.line).toContain(event?.bowler);
+    expect(body.line).not.toContain("Other Bowler");
+  } finally {
+    await db.end();
+  }
+});
