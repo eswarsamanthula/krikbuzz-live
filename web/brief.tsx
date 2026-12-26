@@ -32,7 +32,7 @@ export function Briefing({ load, state }: { load: (n: number) => Promise<Brief>;
   }
   return (
     <section className="brief">
-      <small>QWEN · LOCAL INFERENCE</small>
+      <small>AI · MATCH INSIGHTS</small>
       <h3>{state.result ? "Match report" : "Match brief"}</h3>
       <p>AI chooses the lead story. Scores and highlights come from recorded play.</p>
       <button

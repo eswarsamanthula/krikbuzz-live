@@ -1,9 +1,82 @@
 import { ArrowUpRight, Radio, Search } from "lucide-react";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { notation, rate, type State, squads, teams } from "../shared/engine";
 import { leagueStats } from "../shared/stats";
 import { connect } from "./connect";
 import { Leaders, Profile, StarButton, useSaved } from "./extras";
+
+const steps = [
+  [
+    "Follow a T20",
+    "Open a live card. The league plays continuously with simulated teams, even between visits.",
+  ],
+  [
+    "Watch the next ball",
+    "The Live indicator tracks the WebSocket connection. The over strip shows each delivery. Reconnecting retrieves missed balls.",
+  ],
+  [
+    "Read the commentary",
+    "An AI badge marks a model-selected line. Unbadged updates report the recorded delivery.",
+  ],
+  [
+    "Ask the Match",
+    "Open Ask for innings questions. Sign in for a match brief when AI is available.",
+  ],
+  [
+    "Predict the next over",
+    "Sign in and choose a runs range before the over starts. Picks lock at the start of play.",
+  ],
+  [
+    "Check the leaderboard",
+    "Open Standings in the match to compare points after each over settles.",
+  ],
+  [
+    "Explore the archive",
+    "Real Cricket keeps historical Cricsheet results separate from the simulated league. Open Completed to see whether an archive is available.",
+  ],
+];
+function Guide() {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [step, go] = useState(0);
+  return (
+    <>
+      <button
+        className="guide-link"
+        type="button"
+        onClick={() => {
+          go(0);
+          dialog.current?.showModal();
+        }}
+      >
+        Quick tour ↗
+      </button>
+      <dialog ref={dialog} className="guide" aria-labelledby="guide-title">
+        <small>
+          GUIDE · {step + 1} / {steps.length}
+        </small>
+        <h2 id="guide-title" aria-live="polite">
+          {steps[step][0]}
+        </h2>
+        <p>{steps[step][1]}</p>
+        <div>
+          <button type="button" onClick={() => dialog.current?.close()}>
+            Skip tour
+          </button>
+          <button type="button" disabled={!step} onClick={() => go(step - 1)}>
+            Back
+          </button>
+          <button
+            className="action"
+            type="button"
+            onClick={() => (step === steps.length - 1 ? dialog.current?.close() : go(step + 1))}
+          >
+            {step === steps.length - 1 ? "Done" : "Next"}
+          </button>
+        </div>
+      </dialog>
+    </>
+  );
+}
 export const pages = [
   "Home",
   "Matches",
@@ -266,6 +339,7 @@ export function Directory({
       <div className="mast">
         <div>
           <small>KRIKBUZZ T20 LEAGUE</small>
+          {page === "home" && <Guide />}
           <h1>{page === "home" ? "Match centre" : (title ?? "Page unavailable")}</h1>
         </div>
         {!account && page !== "standings" && lookup}
@@ -472,10 +546,35 @@ export function Directory({
             if (!subset.length) return null;
             const focus = section === "Live" && page === "home";
             return (
-              <section key={section}>
+              <section key={section} className={focus ? "live-section" : undefined}>
                 <h2>
                   {section === "Completed" ? "Results" : section + " matches"}{" "}
                   <small>{subset.length}</small>
+                  {focus && subset.length > 1 && (
+                    <span className="carousel-controls">
+                      {[-1, 1].map((dir) => (
+                        <button
+                          key={dir}
+                          type="button"
+                          aria-label={dir < 0 ? "Previous live match" : "Next live match"}
+                          onClick={(e) => {
+                            const row = e.currentTarget
+                              .closest("section")
+                              ?.querySelector(".spotlight");
+                            if (row)
+                              row.scrollBy({
+                                left:
+                                  dir *
+                                  ((row.firstElementChild?.getBoundingClientRect().width ?? 0) +
+                                    16),
+                              });
+                          }}
+                        >
+                          {dir < 0 ? "←" : "→"}
+                        </button>
+                      ))}
+                    </span>
+                  )}
                 </h2>
                 <div className={"cards" + (focus ? " spotlight" : "")}>
                   {(page === "home" && section === "Completed" ? subset.slice(0, 3) : subset).map(
@@ -496,6 +595,26 @@ export function Directory({
             <p role="status">No matching fixtures. Try another date or team.</p>
           )}
         </>
+      )}
+      {page === "home" && (
+        <details className="about">
+          <summary>About Krikbuzz</summary>
+          <p>
+            Krikbuzz is a cricket scorebook for following a simulated T20 league, predicting overs
+            and exploring historical results. React displays deliveries sent by a Node.js server
+            over WebSockets and stored in PostgreSQL.
+          </p>
+          <p>
+            AI selects commentary and match highlights from verified options and matches questions
+            to innings statistics. Free service limits can pause AI or delay startup. The simulation
+            does not represent real teams or scores.
+          </p>
+          <p>
+            <a href="#/real">Real Cricket</a> can display separate historical results derived from{" "}
+            <a href="https://cricsheet.org/">Cricsheet</a> under the ODC Attribution License. Live
+            provider coverage may be disabled.
+          </p>
+        </details>
       )}
     </main>
   );

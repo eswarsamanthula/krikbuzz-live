@@ -149,6 +149,7 @@ export type Ball = ReturnType<typeof play>["ball"] & {
   type: "ball";
   at: number;
   line?: string;
+  lineSource?: "ai" | "fallback";
   matchId?: string;
 };
 // Adjust only simulated outcomes. Explicit deliveries remain deterministic for replay.

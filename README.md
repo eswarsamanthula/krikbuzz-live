@@ -14,7 +14,32 @@
 PostgreSQL connections with `sslmode=no-verify` use TLS but skip server certificate checking. Use a trusted CA and full hostname verification for production.
 [Run locally](#run-locally) · [Architecture](ARCHITECTURE.md) · [API](docs/API_CONTRACTS.md) · [Test evidence](docs/TEST_REPORT.md) · [Limitations](docs/KNOWN_LIMITATIONS.md)
 
-![Krikbuzz T20 League match centre, captured locally](docs/screenshots/home1440.png)
+## Live service and UI preview
+
+[Render homepage](https://krikbuzz-live-b5gl.onrender.com/#/home) · [Follow the demo match](https://krikbuzz-live-b5gl.onrender.com/#/match/demo) · [Real Cricket](https://krikbuzz-live-b5gl.onrender.com/#/real)
+
+| Public Render build | Desktop | Mobile |
+|---|---|---|
+| Home | [1440 px](docs/screenshots/render-home1440.png) | [390 px](docs/screenshots/render-home390.png) |
+| Match | [1440 px](docs/screenshots/render-match1440.png) | [390 px](docs/screenshots/render-match390.png) |
+
+The following previews show the local UI branch. The public service still runs the previous version. The homepage includes a swipeable live list on small screens, a [seven-step tour](docs/screenshots/ui-guide.png) and an About section. Match tabs scroll in one row. Ask includes suggested questions. Commentary marked AI uses a model selection, which may be reused for similar deliveries. Unmarked descriptions are factual score updates. The local screenshots were taken with inference disabled.
+
+![Desktop match centre in dark mode](docs/screenshots/ui-after-home-1440-dark.png)
+
+<p>
+<img width="31%" src="docs/screenshots/ui-after-home-390-light.png" alt="Mobile live fixtures">
+<img width="31%" src="docs/screenshots/ui-after-match-390-dark.png" alt="Mobile match and scrolling tabs">
+<img width="31%" src="docs/screenshots/ui-scorecard-390.png" alt="Dark batting scorecard">
+</p>
+
+[Desktop match](docs/screenshots/ui-after-match-1440-light.png) · [Disabled feed preview using the public response](docs/screenshots/ui-disabled.png)
+
+### Verification snapshot
+
+A 50-client run on Render lasted 69.852 seconds including setup and replay. It received 1,550 frames with median 183 ms, p95 378 ms, maximum 391 ms and longest sampled ball interval 2,300 ms. A separate local run received 1,900 frames in 66.649 seconds with maximum 49 ms and longest interval 1,812 ms. Both recorded zero missing, duplicate or reordered frames. Event timestamps and client clocks were not independently synchronized. Short tests cannot establish continuous uptime.
+
+The free service can sleep when idle. AI availability depends on provider quotas. At review time the public Real Cricket endpoint returned zero live listings and zero archived matches. The UI distinguishes disabled coverage from a provider outage, no fixtures and unmatched filters. Local archive screenshots do not imply public coverage.
 
 ## Real Cricket
 
@@ -79,7 +104,7 @@ node -e "require('node:fs').copyFileSync('.env.example','.env',1)"
 3. Keep `PORT=4280` and `ORIGIN=http://localhost:4280` paired. For AI, follow the [model setup](docs/LOCAL_AI.md) and set `AI_PROVIDER=local` with `AI_DAILY_LIMIT=85000`. Leave hosted credentials blank. With the default zero limit, scores and picks work while AI is disabled.
 4. Run `npm run build` then `npm start`. Startup applies migrations and seeds missing fixtures. Open [localhost:4280](http://localhost:4280) in your browser.
 
-**Test login** — Choose Sign in → Create account. Use a disposable address at example.org and a unique password of at least eight characters. Sign out and sign in with the same credentials. Admin access is granted only by promoting a verified account with `npm run admin -- you@example.org` (or a private database role change). There are no shared passwords.
+**Test login** — Public throwaway fan account for the live demo. Email `review-2ec41ed817@example.org` and password `r46HT5NQiAV2VYhjEcE`. This account is shared and has no administrator privileges. Do not enter personal data. For independent predictions, choose Sign in → Create account.
 
 <details>
 <summary>Routes, configuration and repository map</summary>

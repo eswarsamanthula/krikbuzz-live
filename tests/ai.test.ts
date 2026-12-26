@@ -19,6 +19,11 @@ test("commentary reuses the model choice for each kind of delivery", async () =>
     await generate(db, model, broadcast);
     expect(calls).toBe(1);
     expect(events).toHaveLength(2);
+    for (const e of events) expect(e).toMatchObject({ lineSource: "ai" });
+    expect((await db.query("SELECT body->>'lineSource' as source FROM balls")).rows).toEqual([
+      { source: "ai" },
+      { source: "ai" },
+    ]);
     const fours = (await db.query("SELECT line FROM balls ORDER BY seq")).rows;
     expect(fours[0].line).toContain("FOUR");
     expect(fours[1].line).toContain("FOUR");
@@ -47,7 +52,7 @@ test("statistics come from stored deliveries and invalid model output falls back
       (e) => events.push(e),
     );
     expect(events).toHaveLength(1);
-    expect(events[0]).toMatchObject({ ballSeq: 5 });
+    expect(events[0]).toMatchObject({ ballSeq: 5, lineSource: "fallback" });
     expect((await db.query("SELECT line FROM balls WHERE seq=5")).rows[0].line).toContain(
       "dot ball",
     );
@@ -58,6 +63,11 @@ test("statistics come from stored deliveries and invalid model output falls back
         (e) => events.push(e),
       );
     expect(events).toHaveLength(5);
+    expect(
+      (await db.query("SELECT body->>'lineSource' as source FROM balls WHERE seq=5")).rows[0]
+        .source,
+    ).toBe("fallback");
+    expect(events[1]).toMatchObject({ lineSource: "ai" });
     expect((await db.query("SELECT line FROM balls WHERE seq=1")).rows[0].line).toContain("four");
   } finally {
     await db.end();
