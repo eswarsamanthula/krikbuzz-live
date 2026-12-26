@@ -1,6 +1,18 @@
 # QA evidence
 
-## Render verification on 26 December 2026
+## Live AI repair and verification, 26 December 2026
+
+Live failures traced to Groq's model-specific daily request limit: `openai/gpt-oss-20b` returned HTTP 429 with `Limit 100, Used 100`, `remaining 0` and RPD code `rate_limit_exceeded`, while the application also capped hosted inference at 100 requests per database day. The key and model were valid. A stale `usage` row at 720 requests blocked the app guard, and a failed brief call updated its cooldown timestamp before the model call; that timestamp now moves only after a successful selection.
+
+Production Render now runs `openai/gpt-oss-120b` (`GROQ_MODEL` override), which had separate quota headroom. Hosted completion budget is 1,024 tokens: a 256-token probe truncated the reasoning model before it produced valid JSON. The 100-request daily guard remains, with commentary capped at 80 requests. The live web service deployed commit `2a9af88` (`Allow hosted reasoning token budget`).
+
+- Live public URL checks: health 200; Ask `What is the current run rate?` returned 200 with `9.25 runs per over.`; an authenticated brief returned 200 with the code-rendered facts and a model-selected angle, and an identical second request returned `cached: true`; admin simulation returned 200 `{"running":true}`; valid chat returned 200; abusive chat returned 422.
+- Ten-minute live WebSocket sample: 277 balls, 0 reconnects, 277 commentary lines received, 0 missing lines. Delivery gaps had median 2,250 ms, p95 2,273 ms and maximum 2,366 ms, with 0 gaps of 3 seconds or more.
+- 50-client live socket load: 1,250 frames, p50 287 ms, p95 486 ms, p99 493 ms, maximum latency 496 ms, maximum interval 2,366 ms, 0 missing, 0 duplicates, 0 reordered and recovery 1,056 ms.
+- After deployment, `/api/status` reported 0 errors, `stalled: false` and maximum interval 2,488 ms. The production database had 0 demo balls with `line IS NULL`, 21 stored commentary choices, and usage at 74 requests / 5,513 tokens for the day.
+- `npm run check` passed TypeScript, the production build and 36 Vitest cases across 21 files.
+
+## Initial Render verification, 26 December 2026 (before AI repair)
 
 Signup and login returned 200. Anonymous and fan simulation attempts returned 401 and 403. No authenticated admin was available for the positive test. A prediction placed before the over returned 200. The locked over returned 409. Four runs earned the expected three points on the leaderboard for a 6–10 pick.
 
