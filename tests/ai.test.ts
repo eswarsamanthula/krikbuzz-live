@@ -3,6 +3,35 @@ import { facts, generate } from "../server/ai";
 import { latest, tick } from "../server/feed";
 import { database } from "./database";
 
+test("commentary reuses the model choice for each kind of delivery", async () => {
+  const db = await database();
+  try {
+    await tick(db, { bat: 4 });
+    await tick(db, { bat: 4 });
+    const events: unknown[] = [];
+    let calls = 0;
+    const model = async (_task: string, _instruction: string, _data: unknown, values: string[]) => {
+      calls++;
+      return values[1];
+    };
+    const broadcast = (e: unknown) => events.push(e);
+    await generate(db, model, broadcast);
+    await generate(db, model, broadcast);
+    expect(calls).toBe(1);
+    expect(events).toHaveLength(2);
+    const fours = (await db.query("SELECT line FROM balls ORDER BY seq")).rows;
+    expect(fours[0].line).toContain("FOUR");
+    expect(fours[1].line).toContain("FOUR");
+    await tick(db, { bat: 0 });
+    await generate(db, model, broadcast);
+    expect(calls).toBe(2);
+    expect((await db.query("SELECT line FROM balls WHERE seq=3")).rows[0].line).toContain(
+      "DOT BALL",
+    );
+  } finally {
+    await db.end();
+  }
+});
 test("statistics anchored to stored deliveries, invalid output rejected, lease retry", async () => {
   const db = await database();
   for (const bat of [4, 1, 6, 0, 0]) await tick(db, { bat });

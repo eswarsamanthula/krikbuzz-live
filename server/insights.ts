@@ -65,7 +65,6 @@ export function insights(api: FastifyInstance, db: DB, model: Generate) {
     { config: { rateLimit: { max: 12, timeWindow: 60000 } } },
     async (req) => {
       await user(req, db);
-      if (process.env.AI_PROVIDER !== "local") fail(503, "Local AI required");
       const { cycle, innings } = z
         .object({
           cycle: z.number().int().positive().optional(),

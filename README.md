@@ -51,13 +51,15 @@ Previously visited public scorecards can reopen offline. Voice dictation depends
 
 ## Cricket first, AI alongside
 
-The TypeScript engine owns every run, wicket and legal ball. **Qwen2.5 0.5B Instruct** runs locally through llama.cpp. A background worker asks the model to select a caption style and renders a verified line from the delivery. The ball reaches fans independently of inference.
+The TypeScript engine owns every run, wicket and legal ball. **Qwen2.5 0.5B Instruct** can run locally through llama.cpp, or Groq can serve hosted inference. With Groq, the background worker asks the model once for each kind of delivery (wicket/dismissal, wide, no-ball, bye, leg bye, dot, four, six or other runs) and stores the chosen caption style in `commentary_choices`; later balls of that kind reuse the choice while the server renders fresh verified facts. The ball reaches fans independently of inference.
 
-Ask the Match maps a question to a supported statistic. The server computes the answer from the selected innings. Moderation evaluates chat before publishing it. The model can misclassify a question or repeat a caption style. [Inference setup and constraints](docs/LOCAL_AI.md) · [AI usage log](docs/AI_USAGE_LOG.md)
+`AI_DAILY_LIMIT` caps daily requests. Commentary stops at 80% of that ceiling, keeping the rest available for Ask and chat moderation. Hosted calls are also clamped to 1,000 requests and reserve tokens against a 200,000-token daily ceiling; the Render deployment uses `AI_PROVIDER=groq` and `AI_DAILY_LIMIT=900`.
+
+Ask the Match maps a question to a supported statistic. The server computes the answer from the selected innings. Moderation evaluates chat before publishing it. The model can misclassify a question or repeat a caption style. [Local setup and constraints](docs/LOCAL_AI.md) · [AI usage log](docs/AI_USAGE_LOG.md)
 
 ### What changed the game?
 
-Open **Ask** for an answer without signing in; sign in to load the AI brief. Qwen selects a focus from batting, bowling or tempo. The brief lists the supporting figures, a candidate turning point with the score before and after, and the delivery number. Completed innings and archived results have on-demand summaries. Statistics and report wording are rendered by code. Responses are cached per match, round, innings and over.
+Open **Ask** for an answer without signing in; sign in to load the AI brief. The configured model (local Qwen or Groq) selects a focus from batting, bowling or tempo. The brief lists the supporting figures, a candidate turning point with the score before and after, and the delivery number. Completed innings and archived results have on-demand summaries. Statistics and report wording are rendered by code. Responses are cached per match, round, innings and over.
 
 ## Run locally
 
@@ -108,9 +110,9 @@ flowchart LR
   DB --> Hub[WebSocket hub] --> Browser
   Browser <-->|REST| API[Fastify]
   API <--> DB
-  DB --> Worker --> Qwen
+  DB --> Worker --> Model[Qwen or Groq]
   Worker --> DB
-  API --> Qwen
+  API --> Model
 ```
 
 Each room keeps a monotonic sequence. Reconnecting clients send their last contiguous cursor. The hub reads committed rows in order and shares each replay batch among fans at the same position. [System, replay, inference and persistence diagrams](ARCHITECTURE.md) · [Database tables](docs/DATABASE.md)

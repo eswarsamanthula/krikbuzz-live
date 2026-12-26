@@ -45,6 +45,25 @@ export async function tick(db: DB, fixture?: Shot, id = "demo") {
     return event;
   });
 }
+export async function prune(db: DB) {
+  const { rows } = await db.query(
+    `WITH current AS (
+       SELECT id, COALESCE((state->>'cycle')::int,1) AS cycle
+       FROM matches WHERE id IN ('demo','harbour')
+     ), old_results AS (
+       DELETE FROM results r USING current c
+       WHERE r.match=c.id AND r.cycle<c.cycle-1
+       RETURNING 1
+     ), old_balls AS (
+       DELETE FROM balls b USING current c
+       WHERE b.match=c.id AND (b.body->>'cycle')::int<c.cycle-1
+       RETURNING 1
+     )
+     SELECT (SELECT count(*)::int FROM old_results) AS results,
+            (SELECT count(*)::int FROM old_balls) AS balls`,
+  );
+  return rows[0] as { results: number; balls: number };
+}
 export function simulator(db: DB, notify?: (ball: Ball) => Promise<void>) {
   async function advance(id = "demo") {
     const event = await tick(db, undefined, id);
@@ -86,14 +105,15 @@ export function simulator(db: DB, notify?: (ball: Ball) => Promise<void>) {
     } finally {
       active = false;
     }
-  }, 350);
-  const schedule = setInterval(
-    () => void ensureSchedule(db).catch(() => console.error("Schedule refill failed")),
-    60000,
-  );
+  }, 500);
+  const schedule = setInterval(() => {
+    void ensureSchedule(db).catch(() => console.error("Schedule refill failed"));
+    void prune(db).catch(() => console.error("History prune failed"));
+  }, 60000);
   void ensureSchedule(db).catch(() => console.error("Schedule refill failed"));
+  void prune(db).catch(() => console.error("History prune failed"));
   void run();
-  const timer = setInterval(run, 100);
+  const timer = setInterval(run, 500);
   return {
     stop: () => {
       clearInterval(timer);

@@ -77,6 +77,19 @@ export function ask(api: FastifyInstance, db: DB, model: Generate) {
     },
   );
 }
+export function ballKind(b: Ball) {
+  return b.wicket
+    ? "wicket:" + (b.dismissal ?? "")
+    : b.extra
+      ? b.extra
+      : b.runs === 0
+        ? "dot"
+        : b.runs === 4
+          ? "four"
+          : b.runs === 6
+            ? "six"
+            : "runs";
+}
 export function choices(b: Ball) {
   const what = b.wicket
     ? (b.dismissal ?? "wicket")
@@ -103,13 +116,25 @@ export async function generate(db: DB, model: Generate, broadcast: (e: unknown) 
   ).rows[0];
   if (!job) return;
   const b: Ball = job.body,
+    kind = ballKind(b),
     options = choices(b);
-  const line = await model(
-    "commentary",
-    "Compose one concise line using the constrained factual alternatives for this delivery. Prefer the most informative version.",
-    b,
-    options,
-  );
+  const cached = (await db.query("SELECT choice FROM commentary_choices WHERE kind=$1", [kind]))
+    .rows[0];
+  let line = cached ? options[cached.choice] : undefined;
+  if (!line) {
+    line = await model(
+      "commentary",
+      "Compose one concise line using the constrained factual alternatives for this delivery. Prefer the most informative version.",
+      b,
+      options,
+    );
+    const choice = options.indexOf(line);
+    if (choice < 0) throw Error("Unverified line");
+    await db.query(
+      "INSERT INTO commentary_choices(kind,choice) VALUES($1,$2) ON CONFLICT(kind) DO NOTHING",
+      [kind, choice],
+    );
+  }
   if (!options.includes(line)) throw Error("Unverified line");
   const saved = await db.query(
     "UPDATE balls SET line=$1,body=jsonb_set(body,'{line}',to_jsonb($1::text)) WHERE match=$3 AND seq=$2 AND line IS NULL",

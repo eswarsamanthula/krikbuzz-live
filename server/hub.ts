@@ -36,10 +36,6 @@ export function hub(api: FastifyInstance, db: DB, origin: string) {
             );
           for (const ball of (await batches.get(key)) ?? []) {
             if (!offsets.has(socket)) break;
-            if (ball.seq !== last + 1) {
-              socket.close(1013);
-              break;
-            }
             socket.send(JSON.stringify(ball));
             last = ball.seq;
             offsets.set(socket, last);

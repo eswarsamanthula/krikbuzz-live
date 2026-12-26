@@ -31,7 +31,7 @@ sequenceDiagram
 The server serializes polls every 120 ms and shares one 64-row page per distinct match and cursor per poll. Each socket advances its own queued offset. Clients discard duplicates and reconnect with exponential jitter from the last contiguous delivery on gaps. A heartbeat detects dead peers. Bounded send queues can drop a slow connection. No notification race exists because every read uses committed rows. The client displays the selected cycle, reconciles totals from snapshots and never treats a chat or AI patch as a ball.
 
 ## Writes
-A 100 ms timer checks the due slot. A locked match row serializes concurrent writers. The engine applies one draw, records an immutable scoring event and updates the score projection and next due time in the same transaction. A later line can enrich the event JSON. Delivery numbers never reset. Each new match cycle gets fresh totals.
+A 500 ms timer checks the due slot. A locked match row serializes concurrent writers. The engine applies one draw, records an immutable scoring event and updates the score projection and next due time in the same transaction. A later line can enrich the event JSON. Delivery numbers never reset. Each new match cycle gets fresh totals.
 
 Predictions take the same lock and verify the next unopened over. The match, fan, cycle, innings and over key prevents duplicate picks. A completed over settles open picks only. End of innings voids remaining incomplete targets. Standings aggregate points on demand and the browser refreshes after balls.
 

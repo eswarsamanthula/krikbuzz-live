@@ -21,10 +21,6 @@ export function connect(
       const event = JSON.parse(data);
       if (event.type === "ball") {
         if (event.seq <= last) return;
-        if (event.seq !== last + 1) {
-          s.close();
-          return;
-        }
         last = event.seq;
         attempt = 0;
         clearTimeout(watchdog);

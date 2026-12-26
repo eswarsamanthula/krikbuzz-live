@@ -11,9 +11,10 @@ Apply server/sql in filename order. The migrations table and advisory lock seria
 |results|match and cycle, final snapshot and completion time|
 |wicket_alerts|match and push endpoint, fan ID and subscription keys|
 |chat|identity, room and fan FK, accepted text only|
-|usage|date, provider attempts and reported tokens|
+|usage|date, provider attempts, reported tokens and reserved token estimates|
+|commentary_choices|ball kind and the reusable caption style choice|
 
-No automatic ball retention cutoff. Monitor storage before a million events. The app stores batting and bowling aggregates in match JSON. Completed cycle delivery records remain queryable.
+Every minute the simulator deletes balls and results older than the current and previous cycle for `demo` and `harbour`. Users, picks, leaderboard points, chat and non-repeating archives are retained. Monitor storage before a million events. The app stores batting and bowling aggregates in match JSON. Completed cycles within the retention window remain queryable.
 
 
 See LEAGUE.md. Picks now include match in the primary key. Chat has a room index. Results use (match,cycle). The pending caption index uses event time. Migration defaults retain demo associations.
