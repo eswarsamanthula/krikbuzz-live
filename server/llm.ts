@@ -92,7 +92,7 @@ export function provider(db: DB): Generate {
             ? { temperature: 0.55, max_tokens: 1, grammar: 'root ::= "A" | "B" | "C"' }
             : local
               ? { temperature: 0, max_tokens: 80 }
-              : { max_completion_tokens: 256 }),
+              : { max_completion_tokens: 1024 }),
           messages: [
             {
               role: "system",
