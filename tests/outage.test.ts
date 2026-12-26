@@ -3,7 +3,7 @@ import { generate } from "../server/ai";
 import { latest, tick } from "../server/feed";
 import { database } from "./database";
 
-test("a blocked provider and failed retry leave the scoring transaction independent", async () => {
+test("a blocked provider falls back to a code-rendered caption while scoring continues", async () => {
   const db = await database();
   let begin = () => {},
     fail = () => {};
@@ -13,6 +13,7 @@ test("a blocked provider and failed retry leave the scoring transaction independ
   const pending = new Promise<string>((_, reject) => {
     fail = () => reject(Error("outage"));
   });
+  const events: unknown[] = [];
   try {
     await tick(db, { bat: 2 });
     const worker = generate(
@@ -21,20 +22,21 @@ test("a blocked provider and failed retry leave the scoring transaction independ
         begin();
         return pending;
       },
-      () => {
-        throw Error("unexpected publication");
-      },
+      (e) => events.push(e),
     );
     await started;
     await tick(db, { bat: 4 });
     expect((await latest(db)).state.current.runs).toBe(6);
     fail();
-    await expect(worker).rejects.toThrow("outage");
+    await worker;
+    expect(events).toEqual([
+      expect.objectContaining({ type: "commentary", matchId: "demo", ballSeq: 1 }),
+    ]);
     await tick(db, { bat: 1 });
     expect((await latest(db)).seq).toBe(3);
-    expect(
-      (await db.query("SELECT count(*)::int AS n FROM balls WHERE line IS NULL")).rows[0].n,
-    ).toBe(3);
+    const rows = (await db.query("SELECT seq,line FROM balls ORDER BY seq")).rows;
+    expect(rows[0].line).toBeTruthy();
+    expect(rows.filter((r) => r.line === null)).toHaveLength(2);
   } finally {
     await db.end();
   }

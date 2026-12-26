@@ -122,18 +122,23 @@ export async function generate(db: DB, model: Generate, broadcast: (e: unknown) 
     .rows[0];
   let line = cached ? options[cached.choice] : undefined;
   if (!line) {
-    line = await model(
-      "commentary",
-      "Compose one concise line using the constrained factual alternatives for this delivery. Prefer the most informative version.",
-      b,
-      options,
-    );
-    const choice = options.indexOf(line);
-    if (choice < 0) throw Error("Unverified line");
-    await db.query(
-      "INSERT INTO commentary_choices(kind,choice) VALUES($1,$2) ON CONFLICT(kind) DO NOTHING",
-      [kind, choice],
-    );
+    try {
+      line = await model(
+        "commentary",
+        "Compose one concise line using the constrained factual alternatives for this delivery. Prefer the most informative version.",
+        b,
+        options,
+      );
+      const choice = options.indexOf(line);
+      if (choice < 0) throw Error("Unverified line");
+      await db.query(
+        "INSERT INTO commentary_choices(kind,choice) VALUES($1,$2) ON CONFLICT(kind) DO NOTHING",
+        [kind, choice],
+      );
+    } catch {
+      // A failed or invalid model response falls back to the first code-rendered factual line.
+      line = options[0];
+    }
   }
   if (!options.includes(line)) throw Error("Unverified line");
   const saved = await db.query(

@@ -94,7 +94,6 @@ export function insights(api: FastifyInstance, db: DB, model: Generate) {
           rows.rows.map((r) => r.body),
         );
         if (!choices.length) fail(409, "No verified events yet");
-        last = Date.now();
         const pick = await model(
           "insights",
           "Choose the most influential cricket storyline using only these innings facts.",
@@ -103,6 +102,7 @@ export function insights(api: FastifyInstance, db: DB, model: Generate) {
         ).catch(() => fail(503, "Model unavailable"));
         const lead = choices.find((c) => c.key === pick);
         if (!lead) fail(503, "Invalid model selection");
+        last = Date.now();
         const b = lead.event;
         const situation =
           s.first && innings === 1
