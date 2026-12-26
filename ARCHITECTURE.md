@@ -12,6 +12,10 @@ flowchart LR
  Fastify -->|moderation and intent| Model
 ```
 
+## Production
+
+Render runs the Node.js service, serves the React build and upgrades WebSockets on the same origin. The server connects directly to Supabase PostgreSQL through its pooler. Migration 012 enables row-level security on the eleven application tables. No browser policies are granted. The backend uses the table owner role, so authorization remains the responsibility of the API. Groq handles hosted inference. Local llama.cpp is an alternative for development.
+
 ## Delivery and replay
 ```mermaid
 sequenceDiagram
@@ -36,7 +40,7 @@ A 500 ms timer checks the due slot. A locked match row serializes concurrent wri
 Predictions take the same lock and verify the next unopened over. The match, fan, cycle, innings and over key prevents duplicate picks. A completed over settles open picks only. End of innings voids remaining incomplete targets. Standings aggregate points on demand and the browser refreshes after balls.
 
 ## AI, roles and trade-offs
-Scrypt and expiring bearer tokens guard fan actions. Server-side role lookup protects simulation. Only accepted chat persists. The provider selects a typed statistic or a constrained commentary line. The server controls names and numbers. A lease enables retries after failure, so billing may include repeated attempts. Validation and constrained language limit creative variation.
+Scrypt and expiring bearer tokens guard fan actions. Server-side role lookup protects simulation. Only accepted chat persists. The provider selects a typed statistic or a constrained commentary line. The server controls names and numbers. An interrupted worker can reclaim an unsaved delivery after the lease expires. A failed model call or invalid choice instead saves a factual fallback immediately. Validation and constrained language limit creative variation.
 
 The data model and indexes are in [DATABASE.md](docs/DATABASE.md). Polling trades predictable extra reads for simple recovery. The current chat and AI broadcasts are process-local. To scale, add gateways with Redis wakeups, preserve SQL replay, cache common tails and budget at least 50 MB of egress per 100,000 fans at 500 bytes per frame. The first actual limit depends on networking and memory. No scale-out claim is made.
 
@@ -71,13 +75,18 @@ flowchart TD
 ```mermaid
 flowchart LR
     Pending[Eligible ball] --> Lease[Claim with a 30 second lease]
-    Lease --> Choice[Model selects a factual variant]
+    Lease --> Cache{Choice cached for delivery kind?}
+    Cache -->|Yes| AI[Render model selection]
+    Cache -->|No| Choice[Groq selects a factual variant]
     Choice --> Valid{Validated?}
-    Valid -->|Yes| Save[Update by match and sequence]
+    Valid -->|Yes| AI
+    AI --> Save[Save line and source together]
     Save --> Patch[Send commentary patch to room]
-    Valid -->|No| Retry[Wait for lease expiry]
-    Retry --> Pending
+    Valid -->|No or unavailable| Fallback[Render first factual option]
+    Fallback --> Save
 ```
+
+The ball JSON and WebSocket commentary patch carry `lineSource`. Only `ai` earns the AI badge, including reused model choices. A `fallback` line is a deterministic factual update and never seeds the model cache. Older lines with no source stay unlabelled. Text alone cannot establish provenance.
 
 
 ## Optional work

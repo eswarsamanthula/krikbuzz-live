@@ -179,7 +179,18 @@ function Screen({
               }
               if (e.type === "commentary")
                 setBalls((xs) =>
-                  xs.map((b) => (b.seq === e.ballSeq ? { ...b, line: String(e.line) } : b)),
+                  xs.map((b) =>
+                    b.seq === e.ballSeq
+                      ? {
+                          ...b,
+                          line: String(e.line),
+                          lineSource:
+                            e.lineSource === "ai" || e.lineSource === "fallback"
+                              ? e.lineSource
+                              : undefined,
+                        }
+                      : b,
+                  ),
                 );
               if (e.type === "chat")
                 chat((xs) => [...xs.filter((m) => m.id !== e.id), e as unknown as Talk].slice(-50));
@@ -731,10 +742,13 @@ function Screen({
                                         : b.runs === 1
                                           ? "1 run"
                                           : b.runs + " runs")}
-                                  {b.line && (
+                                  {b.line && b.lineSource === "ai" && (
                                     <small className="byline" title="Model-selected commentary">
                                       AI
                                     </small>
+                                  )}
+                                  {b.line && b.lineSource === "fallback" && (
+                                    <small> · Factual update</small>
                                   )}
                                   {!b.line &&
                                     !fixed &&

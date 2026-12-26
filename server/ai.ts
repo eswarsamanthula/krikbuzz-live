@@ -120,6 +120,7 @@ export async function generate(db: DB, model: Generate, broadcast: (e: unknown) 
     options = choices(b);
   const cached = (await db.query("SELECT choice FROM commentary_choices WHERE kind=$1", [kind]))
     .rows[0];
+  let lineSource: Ball["lineSource"] = "ai";
   let line = cached ? options[cached.choice] : undefined;
   if (!line) {
     try {
@@ -137,15 +138,17 @@ export async function generate(db: DB, model: Generate, broadcast: (e: unknown) 
       );
     } catch {
       // A failed or invalid model response falls back to the first code-rendered factual line.
+      lineSource = "fallback";
       line = options[0];
     }
   }
   if (!options.includes(line)) throw Error("Unverified line");
   const saved = await db.query(
-    "UPDATE balls SET line=$1,body=jsonb_set(body,'{line}',to_jsonb($1::text)) WHERE match=$3 AND seq=$2 AND line IS NULL",
-    [line, b.seq, job.match],
+    "UPDATE balls SET line=$1,body=body || jsonb_build_object('line',$1::text,'lineSource',$4::text) WHERE match=$3 AND seq=$2 AND line IS NULL",
+    [line, b.seq, job.match, lineSource],
   );
-  if (saved.rowCount) broadcast({ type: "commentary", matchId: job.match, ballSeq: b.seq, line });
+  if (saved.rowCount)
+    broadcast({ type: "commentary", matchId: job.match, ballSeq: b.seq, line, lineSource });
 }
 export function worker(db: DB, model: Generate, broadcast: (e: unknown) => void) {
   let busy = false;

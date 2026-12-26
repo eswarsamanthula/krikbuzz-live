@@ -104,7 +104,7 @@ node -e "require('node:fs').copyFileSync('.env.example','.env',1)"
 3. Keep `PORT=4280` and `ORIGIN=http://localhost:4280` paired. For AI, follow the [model setup](docs/LOCAL_AI.md) and set `AI_PROVIDER=local` with `AI_DAILY_LIMIT=85000`. Leave hosted credentials blank. With the default zero limit, scores and picks work while AI is disabled.
 4. Run `npm run build` then `npm start`. Startup applies migrations and seeds missing fixtures. Open [localhost:4280](http://localhost:4280) in your browser.
 
-**Test login** — Choose Sign in → Create account. Use a disposable address at example.org and a unique password of at least eight characters. Sign out and sign in with the same credentials. Admin access is granted only by promoting a verified account with `npm run admin -- you@example.org` (or a private database role change). There are no shared passwords.
+**Test login** — Public throwaway fan account for the live demo. Email `review-2ec41ed817@example.org` and password `r46HT5NQiAV2VYhjEcE`. This account is shared and has no administrator privileges. Do not enter personal data. For independent predictions, choose Sign in → Create account.
 
 <details>
 <summary>Routes, configuration and repository map</summary>
